@@ -1,0 +1,69 @@
+# Building & Running ClearLedger Locally
+
+## Prerequisites
+
+* **Python 3.12** and **uv** (`>= 0.13`)
+* **Node.js 22+ LTS** and **pnpm** (`>= 12`)
+* **Docker Desktop** (or compatible Docker Compose v2 runtime)
+* **Terraform `>= 1.10`** (for AWS deployments in later phases)
+
+## First-Time Setup
+
+1. Copy the environment template (never commit `.env`):
+   ```bash
+   cp .env.example .env
+   ```
+2. Install pinned Python and web dependencies:
+   ```bash
+   make install
+   ```
+
+## Local Quality Checks
+
+Run all linters, strict type checks, unit tests, and the Next.js production build:
+
+```bash
+make check
+```
+
+Individual targets:
+* `make lint` — Ruff (`check` + `format --check`) and ESLint
+* `make typecheck` — Mypy (`--strict`) and TypeScript (`tsc --noEmit`)
+* `make test` — Pytest suite
+* `make web-build` — Next.js production build
+
+## Running the Local Stack
+
+Start PostgreSQL 17 (`pgvector` + `pg_trgm`), Redis 7.4, Moto AWS mock server (SQS + S3), and all 5 ClearLedger services (`api`, `erp-mcp`, `gateway`, `worker`, `web`):
+
+```bash
+make up
+```
+
+Verify all 5 service `/healthz` endpoints:
+
+```bash
+make health
+```
+
+Service URLs (default `20xxx` host ports from `.env.example` to avoid conflicts with other local tools):
+* Web UI: `http://localhost:20300` (health: `http://localhost:20300/api/healthz`)
+* API: `http://localhost:20800/healthz`
+* ERP & Bank MCP Server: `http://localhost:20801/healthz`
+* LLM & RAG Gateway: `http://localhost:20802/healthz`
+* Worker: `http://localhost:20803/healthz`
+* Moto AWS Mock (SQS/S3): `http://localhost:20456/moto-api/`
+* PostgreSQL: `localhost:20543`
+* Redis: `localhost:20637`
+
+Stop the stack:
+
+```bash
+make down
+```
+
+To also remove local Postgres and Redis Docker volumes:
+
+```bash
+docker compose down -v
+```

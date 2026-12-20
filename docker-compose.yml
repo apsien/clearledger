@@ -1,0 +1,138 @@
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-clearledger}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clearledger_local_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-clearledger}
+    ports:
+      - "${POSTGRES_PORT:-20543}:5432"
+    volumes:
+      - clearledger_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init-extensions.sql:/docker-entrypoint-initdb.d/01-extensions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-clearledger} -d ${POSTGRES_DB:-clearledger}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.4.7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-20637}:6379"
+    volumes:
+      - clearledger_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  aws-mock:
+    image: motoserver/moto:5.2.7
+    ports:
+      - "${AWS_MOCK_PORT:-20456}:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/moto-api/')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/python.Dockerfile
+      args:
+        SERVICE_DIR: api
+        SERVICE_PORT: 8000
+    command: ["uvicorn", "clearledger_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      CLEARLEDGER_ENV: ${CLEARLEDGER_ENV:-local}
+      CLEARLEDGER_GIT_SHA: ${CLEARLEDGER_GIT_SHA:-dev}
+    ports:
+      - "${API_PORT:-20800}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      aws-mock:
+        condition: service_healthy
+
+  erp-mcp:
+    build:
+      context: .
+      dockerfile: infra/docker/python.Dockerfile
+      args:
+        SERVICE_DIR: erp-mcp
+        SERVICE_PORT: 8001
+    command: ["uvicorn", "clearledger_erp_mcp.main:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      CLEARLEDGER_ENV: ${CLEARLEDGER_ENV:-local}
+      CLEARLEDGER_GIT_SHA: ${CLEARLEDGER_GIT_SHA:-dev}
+    ports:
+      - "${ERP_MCP_PORT:-20801}:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      aws-mock:
+        condition: service_healthy
+
+  gateway:
+    build:
+      context: .
+      dockerfile: infra/docker/python.Dockerfile
+      args:
+        SERVICE_DIR: gateway
+        SERVICE_PORT: 8002
+    command: ["uvicorn", "clearledger_gateway.main:app", "--host", "0.0.0.0", "--port", "8002"]
+    environment:
+      CLEARLEDGER_ENV: ${CLEARLEDGER_ENV:-local}
+      CLEARLEDGER_GIT_SHA: ${CLEARLEDGER_GIT_SHA:-dev}
+    ports:
+      - "${GATEWAY_PORT:-20802}:8002"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: infra/docker/python.Dockerfile
+      args:
+        SERVICE_DIR: worker
+        SERVICE_PORT: 8003
+    command: ["uvicorn", "clearledger_worker.main:app", "--host", "0.0.0.0", "--port", "8003"]
+    environment:
+      CLEARLEDGER_ENV: ${CLEARLEDGER_ENV:-local}
+      CLEARLEDGER_GIT_SHA: ${CLEARLEDGER_GIT_SHA:-dev}
+    ports:
+      - "${WORKER_PORT:-20803}:8003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      aws-mock:
+        condition: service_healthy
+      erp-mcp:
+        condition: service_started
+      gateway:
+        condition: service_started
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      CLEARLEDGER_ENV: ${CLEARLEDGER_ENV:-local}
+      CLEARLEDGER_GIT_SHA: ${CLEARLEDGER_GIT_SHA:-dev}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:20800}
+    ports:
+      - "${WEB_PORT:-20300}:3000"
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  clearledger_pgdata:
+  clearledger_redisdata:
