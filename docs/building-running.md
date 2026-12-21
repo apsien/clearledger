@@ -31,6 +31,8 @@ Individual targets:
 * `make typecheck` — Mypy (`--strict`) and TypeScript (`tsc --noEmit`)
 * `make test` — Pytest suite
 * `make web-build` — Next.js production build
+* `make migrate` — Apply Alembic migrations to `DATABASE_URL`
+* `make migrate-down` — Roll back Alembic migrations to `base`
 
 ## Running the Local Stack
 

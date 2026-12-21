@@ -23,3 +23,14 @@ Chronological record of what each phase shipped, key engineering trade-offs, and
   * Detailed system architecture blueprint (`docs/architecture.md`) and 4 sequence diagrams (`docs/flows.md`), linked from `README.md` and `docs/repo.md`.
 * **Key Trade-Offs:**
   * CI triggers on `push` to `main` and `workflow_dispatch` rather than feature-branch pushes, matching the repository convention that feature/fix branches stay local and only `main` is pushed to GitHub.
+
+## Phase 1A — Four-Schema Data Model & Alembic Migrations (`feat/1a-schema-and-migrations`)
+
+* **Shipped:**
+  * Pinned database stack (`sqlalchemy==2.0.59`, `alembic==1.20.1`, `psycopg[binary]==3.3.9`, `pgvector==0.5.1`).
+  * SQLAlchemy 2.0 `Decimal` (`NUMERIC(18, 4)` / `NUMERIC(18, 8)`) ORM models across 4 separated PostgreSQL schemas (`procurement`, `subledger`, `bank`, and `clearledger`; 22 tables total) plus Pydantic v2 domain validators (`packages/clearledger_core/src/clearledger_core/db/`).
+  * Initial Alembic migration (`migrations/versions/0001_initial_schema.py`) enabling `vector` and `pg_trgm`, creating all 4 schemas, 22 tables, DB-enforced Segregation of Duties and JE line checks, generated `tsvector` column, and HNSW/GIN/trigram indexes, with clean `downgrade()`.
+  * `Makefile` targets (`migrate`, `migrate-down`) and unit + live PostgreSQL migration round-trip tests (`tests/test_schema.py`).
+* **Key Trade-Offs:**
+  * Kept `clearledger` tables decoupled from stand-in customer schemas (`procurement`, `subledger`, `bank`) with no cross-schema foreign keys so ClearLedger operates identically when connected to external customer ERP systems.
+  * Placed `alembic_version` in `public` so `alembic downgrade base` cleanly drops all four application/stand-in schemas during round-trip tests.

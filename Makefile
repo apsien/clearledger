@@ -4,7 +4,7 @@ GATEWAY_PORT ?= 20802
 WORKER_PORT ?= 20803
 WEB_PORT ?= 20300
 
-.PHONY: help install up down logs health lint format typecheck test web-build check
+.PHONY: help install up down logs health migrate migrate-down lint format typecheck test web-build check
 
 help: ## Show available ClearLedger commands
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -29,6 +29,12 @@ health: ## Check /healthz across all 5 ClearLedger services
 		echo "Checking $$name ($$url)..."; \
 		curl -fsS "$$url"; echo ""; \
 	done
+
+migrate: ## Apply all Alembic migrations to DATABASE_URL
+	uv run --no-sync alembic upgrade head
+
+migrate-down: ## Roll back all Alembic migrations to base
+	uv run --no-sync alembic downgrade base
 
 lint: ## Run Ruff and ESLint
 	uv run --no-sync ruff check .
