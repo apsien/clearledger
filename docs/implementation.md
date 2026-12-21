@@ -45,3 +45,12 @@ Chronological record of what each phase shipped, key engineering trade-offs, and
 * **Key Trade-Offs:**
   * Chose `fpdf2` (pure Python) over native-library PDF renderers (e.g., WeasyPrint) to keep Docker images small and cross-platform builds fast across macOS ARM and Linux x86/ARM.
   * Used deterministic UUIDv5 keys and auto-discovered `seed/scenarios/*.yaml` packs so additional vendor/exception test packs can be dropped in later with zero loader code changes.
+
+## Phase 2A — OIDC/JWT Authentication, RBAC & Segregation of Duties (`feat/2a-oidc-auth-rbac`)
+
+* **Shipped:**
+  * Pinned RS256 JWT stack (`pyjwt==2.15.1`, `cryptography==51.0.1`).
+  * Core auth package (`packages/clearledger_core/src/clearledger_core/auth/`): `AuthSettings` (with hard startup block when `CLEARLEDGER_ENV=production` and `AUTH_MODE=demo_idp`), `ClaimsMapper` adapter (flat roles, Keycloak `/roles/<role>` paths, and JSON group maps for Okta/Entra ID), single-path RS256 `JwtVerifier`, embedded non-prod `DemoIdP` (`/.well-known/openid-configuration`, `/.well-known/jwks.json`, `/auth/demo/personas`, `/auth/demo/token` with configurable `DEMO_ADMIN_USE_SHARED_PASSWORD` toggle), and deterministic Segregation of Duties policies.
+  * FastAPI integration (`services/api/src/clearledger_api/deps.py`, `routes/auth.py`, `main.py` app factory) exposing `GET /api/v1/auth/me` and `POST /api/v1/auth/check-approval`, plus `tests/test_auth.py`.
+* **Key Trade-Offs:**
+  * Used a single RS256 `JwtVerifier` code path backed by JWKS across both production enterprise SSO and the non-prod embedded Demo IdP, avoiding an extra identity-server container while keeping local/CI/demo/staging token validation identical to production.

@@ -61,6 +61,13 @@ Service URLs (default `20xxx` host ports from `.env.example` to avoid conflicts 
 * PostgreSQL: `localhost:20543`
 * Redis: `localhost:20637`
 
+## Local & Demo Authentication (`AUTH_MODE=demo_idp`)
+
+In non-production environments, `api` exposes an embedded OIDC-compliant Demo Identity Provider (`/.well-known/openid-configuration`, `/.well-known/jwks.json`, `/auth/demo/token`) with 4 pre-seeded personas:
+* `alex.clerk` (`ap_clerk`), `priya.controller` (`controller`), `david.auditor` (`auditor`, read-only), `maya.admin` (`admin`)
+* Default local/demo password: `try-clearledger` (`DEMO_ADMIN_USE_SHARED_PASSWORD=true`). Set `DEMO_ADMIN_USE_SHARED_PASSWORD=false` and `DEMO_ADMIN_PASSWORD=<secret>` to lock `maya.admin` to a separate credential.
+* `AUTH_MODE=demo_idp` is hard-blocked from starting when `CLEARLEDGER_ENV=production`.
+
 Stop the stack:
 
 ```bash
