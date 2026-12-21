@@ -37,6 +37,8 @@ make down
 
 ## Documentation
 
+* [Architecture Overview](docs/architecture.md)
+* [Core Flows & Sequence Diagrams](docs/flows.md)
 * [Building & Running Locally](docs/building-running.md)
 * [Repository Workflow & CI](docs/repo.md)
 * [Implementation Log](docs/implementation.md)

@@ -18,6 +18,15 @@ make check
 docker compose config -q
 ```
 
+## GitHub Actions CI (`.github/workflows/ci.yml`)
+
+* **Triggers:** `push` to `main` and manual `workflow_dispatch`.
+* **Permissions:** Least-privilege `contents: read`; all third-party actions are pinned to immutable commit SHAs.
+* **Jobs (all on `ubuntu-24.04`):**
+  * `python` — `uv sync --frozen`, Ruff (`check` + `format --check`), Mypy (`--strict`), and Pytest.
+  * `web` — `pnpm install --frozen-lockfile`, ESLint, TypeScript (`tsc --noEmit`), and Next.js production build.
+  * `docker` — `docker compose config -q` and `docker compose build` across `api`, `erp-mcp`, `gateway`, `worker`, and `web`.
+
 ## Service Layout
 
 * `packages/clearledger_core/` — Shared domain primitives, configuration, and utilities.
