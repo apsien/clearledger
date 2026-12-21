@@ -38,7 +38,7 @@ jobs:
           uv run --no-sync ruff format --check .
 
       - name: Typecheck (Mypy strict)
-        run: uv run --no-sync mypy packages services tests
+        run: uv run --no-sync mypy packages services seed tests
 
       - name: Run unit tests (Pytest)
         run: uv run --no-sync pytest -v

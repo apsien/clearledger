@@ -34,3 +34,14 @@ Chronological record of what each phase shipped, key engineering trade-offs, and
 * **Key Trade-Offs:**
   * Kept `clearledger` tables decoupled from stand-in customer schemas (`procurement`, `subledger`, `bank`) with no cross-schema foreign keys so ClearLedger operates identically when connected to external customer ERP systems.
   * Placed `alembic_version` in `public` so `alembic downgrade base` cleanly drops all four application/stand-in schemas during round-trip tests.
+
+## Phase 1B — Extensible Synthetic Data Seeder & Chaos Injector (`feat/1b-synthetic-seeder`)
+
+* **Shipped:**
+  * Pinned seeder/AWS stack (`boto3==1.44.15`, `pyyaml==6.0.4`, `fpdf2==2.9.0`, `types-pyyaml==6.0.12.20261122`).
+  * AWS / Moto resource bootstrap and typed `ArtifactStore` (`packages/clearledger_core/src/clearledger_core/aws.py`) creating the artifacts S3 bucket and 4 SQS queues (2 main + 2 DLQs with `maxReceiveCount=3`).
+  * Modular, auto-discovered YAML scenario packs (`seed/scenarios/00_master_data.yaml`, `01_policies_and_contracts.yaml`, `02_operational_exceptions.yaml`, `03_adversarial_controls.yaml`), deterministic generator (`seed/generator.py`, `SEED=42`), digital + cloudy/grainy scanned PDF invoice builder (`seed/pdf_builder.py` via `fpdf2` + `Pillow`), and configurable Chaos/Drift injector (`seed/chaos.py`).
+  * `Makefile` targets (`init-aws`, `seed`, `seed-reset`, `seed-chaos`), `docs/data-model-and-seeding.md`, and unit + live Postgres/Moto integration tests (`tests/test_seed.py`).
+* **Key Trade-Offs:**
+  * Chose `fpdf2` (pure Python) over native-library PDF renderers (e.g., WeasyPrint) to keep Docker images small and cross-platform builds fast across macOS ARM and Linux x86/ARM.
+  * Used deterministic UUIDv5 keys and auto-discovered `seed/scenarios/*.yaml` packs so additional vendor/exception test packs can be dropped in later with zero loader code changes.
