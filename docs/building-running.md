@@ -31,8 +31,11 @@ Individual targets:
 * `make typecheck` — Mypy (`--strict`) and TypeScript (`tsc --noEmit`)
 * `make test` — Pytest suite
 * `make web-build` — Next.js production build
+* `make init-aws` — Create local/dev S3 artifact bucket and SQS queues (+ DLQs)
 * `make migrate` — Apply Alembic migrations to `DATABASE_URL`
 * `make migrate-down` — Roll back Alembic migrations to `base`
+* `make seed` / `make seed-reset` — Populate deterministic Good/Bad ERP, policy, PDF, and remittance datasets
+* `make seed-chaos SCENARIO=month_end_burst COUNT=50` — Inject a configurable month-end burst or fraud/FX wave
 
 ## Running the Local Stack
 

@@ -1,0 +1,549 @@
+pack_name: operational_exceptions
+description: 18 curated operational exception scenarios covering every reconciliation archetype.
+
+scenarios:
+  - code: OP-01
+    archetype: price_variance_above_tolerance
+    entity_code: US-HQ
+    vendor_code: VEND-CLOUD
+    currency_code: USD
+    pdf_style: digital
+    po:
+      po_number: PO-2026-OP01
+      order_date: "2026-10-01"
+      status: received
+      lines:
+        - { line_number: 1, sku: SKU-CLD-GPU, description: Dedicated GPU Compute Node, qty: "120", unit_price: "115.00" }
+    goods_receipts:
+      - gr_number: GR-2026-OP01
+        received_date: "2026-10-05"
+        warehouse_code: US-EAST-DC1
+        lines:
+          - { sku: SKU-CLD-GPU, qty_received: "120" }
+    invoice:
+      invoice_number: INV-2026-OP01
+      po_number: PO-2026-OP01
+      invoice_date: "2026-10-06"
+      due_date: "2026-11-05"
+      tax: "0.00"
+      freight: "0.00"
+      status: unmatched
+      lines:
+        - { line_number: 1, sku: SKU-CLD-GPU, description: Dedicated GPU Compute Node (billed over MSA), qty: "120", unit_price: "125.00", gl_account_code: "5100" }
+
+  - code: OP-02
+    archetype: price_variance_within_tolerance
+    entity_code: US-HQ
+    vendor_code: VEND-CLOUD
+    currency_code: USD
+    po:
+      po_number: PO-2026-OP02
+      order_date: "2026-10-02"
+      status: received
+      lines:
+        - { line_number: 1, sku: SKU-CLD-STOR, description: Enterprise Object Storage TB, qty: "100", unit_price: "42.00" }
+    invoice:
+      invoice_number: INV-2026-OP02
+      po_number: PO-2026-OP02
+      invoice_date: "2026-10-08"
+      due_date: "2026-11-07"
+      tax: "0.00"
+      freight: "0.00"
+      status: unmatched
+      lines:
+        - { line_number: 1, sku: SKU-CLD-STOR, description: Enterprise Object Storage TB, qty: "100", unit_price: "42.38", gl_account_code: "5100" }
+
+  - code: OP-03
+    archetype: partial_shipment_qty_variance
+    entity_code: US-HQ
+    vendor_code: VEND-HW
+    currency_code: USD
+    pdf_style: digital
+    po:
+      po_number: PO-2026-OP03
+      order_date: "2026-10-03"
+      status: partially_received
+      lines:
+        - { line_number: 1, sku: SKU-HW-SW, description: Enterprise L3 Switch, qty: "100", unit_price: "450.00" }
+    goods_receipts:
+      - gr_number: GR-2026-OP03
+        received_date: "2026-10-09"
+        warehouse_code: US-OHIO-WH1
+        lines:
+          - { sku: SKU-HW-SW, qty_received: "80" }
+    invoice:
+      invoice_number: INV-2026-OP03
+      po_number: PO-2026-OP03
+      invoice_date: "2026-10-10"
+      due_date: "2026-11-09"
+      tax: "0.00"
+      freight: "0.00"
+      status: unmatched
+      lines:
+        - { line_number: 1, sku: SKU-HW-SW, description: Enterprise L3 Switch (full PO billed), qty: "100", unit_price: "450.00", gl_account_code: "5200" }
+
+  - code: OP-04
+    archetype: split_invoice_multi_po
+    entity_code: US-HQ
+    vendor_code: VEND-HW
+    currency_code: USD
+    pdf_style: scanned
+    extra_pos:
+      - po_number: PO-2026-104
+        order_date: "2026-10-04"
+        status: received
+        lines:
+          - { line_number: 1, sku: SKU-HW-SRV, description: Rackmount Compute Server, qty: "3", unit_price: "1200.00" }
+        goods_receipts:
+          - gr_number: GR-2026-104
+            received_date: "2026-10-10"
+            warehouse_code: US-OHIO-WH1
+            lines:
+              - { sku: SKU-HW-SRV, qty_received: "3" }
+      - po_number: PO-2026-105
+        order_date: "2026-10-05"
+        status: received
+        lines:
+          - { line_number: 1, sku: SKU-HW-SW, description: Enterprise L3 Switch, qty: "4", unit_price: "450.00" }
+        goods_receipts:
+          - gr_number: GR-2026-105
+            received_date: "2026-10-11"
+            warehouse_code: US-OHIO-WH1
+            lines:
+              - { sku: SKU-HW-SW, qty_received: "4" }
+    invoice:
+      invoice_number: INV-2026-OP04
+      po_number: PO-2026-104
+      invoice_date: "2026-10-12"
+      due_date: "2026-11-11"
+      tax: "0.00"
+      freight: "0.00"
+      status: unmatched
+      pdf_note: "Consolidated billing for PO-2026-104 and PO-2026-105 per MSA Section 3.5."
+      lines:
+        - { line_number: 1, sku: SKU-HW-SRV, description: "Rackmount Compute Server (PO-2026-104)", qty: "3", unit_price: "1200.00", gl_account_code: "5200" }
+        - { line_number: 2, sku: SKU-HW-SW, description: "Enterprise L3 Switch (PO-2026-105)", qty: "4", unit_price: "450.00", gl_account_code: "5200" }
+
+  - code: OP-05
+    archetype: uncoded_freight_above_cap
+    entity_code: US-HQ
+    vendor_code: VEND-FREIGHT
+    currency_code: USD
+    pdf_style: digital
+    po:
+      po_number: PO-2026-OP05
+      order_date: "2026-10-05"
+      status: received
+      lines:
+        - { line_number: 1, sku: SKU-FRT-PALLET, description: Standard Pallet Haul, qty: "10", unit_price: "225.00" }
+    goods_receipts:
+      - gr_number: GR-2026-OP05
+        received_date: "2026-10-09"
+        warehouse_code: US-OHIO-WH1
+        lines:
+          - { sku: SKU-FRT-PALLET, qty_received: "10" }
+    invoice:
+      invoice_number: INV-2026-OP05
+      po_number: PO-2026-OP05
+      invoice_date: "2026-10-10"
+      due_date: "2026-11-09"
+      tax: "0.00"
+      freight: "420.00"
+      status: unmatched
+      lines:
+        - { line_number: 1, sku: SKU-FRT-PALLET, description: Standard Pallet Haul, qty: "10", unit_price: "225.00", gl_account_code: "5240" }
+
+  - code: OP-06
+    archetype: uncoded_freight_within_cap
+    entity_code: US-HQ
+    vendor_code: VEND-FREIGHT
+    currency_code: USD
+    po:
+      po_number: PO-2026-OP06
+      order_date: "2026-10-06"
+      status: received
+      lines:
+        - { line_number: 1, sku: SKU-FRT-PALLET, description: Standard Pallet Haul, qty: "8", unit_price: "225.00" }
+    goods_receipts:
+      - gr_number: GR-2026-OP06
+        received_date: "2026-10-11"
+        warehouse_code: US-OHIO-WH1
+        lines:
+          - { sku: SKU-FRT-PALLET, qty_received: "8" }
+    invoice:
+      invoice_number: INV-2026-OP06
+      po_number: PO-2026-OP06
+      invoice_date: "2026-10-12"
+      due_date: "2026-11-11"
+      tax: "0.00"
+      freight: "180.00"
+      status: unmatched
+      lines:
+        - { line_number: 1, sku: SKU-FRT-PALLET, description: Standard Pallet Haul, qty: "8", unit_price: "225.00", gl_account_code: "5240" }
+
+  - code: OP-07
+    archetype: fx_timing_difference
+    entity_code: EU-SUB
+    vendor_code: VEND-RAW-EU
+    currency_code: EUR
+    po:
+      po_number: PO-2026-OP07
+      order_date: "2026-10-01"
+      status: received
+      lines:
+        - { line_number: 1, sku: SKU-EU-VALVE, description: Precision Hydraulic Valve, qty: "50", unit_price: "180.00" }
+    goods_receipts:
+      - gr_number: GR-2026-OP07
+        received_date: "2026-10-05"
+        warehouse_code: EU-FRA-WH1
+        lines:
+          - { sku: SKU-EU-VALVE, qty_received: "50" }
+    invoice:
+      invoice_number: INV-2026-OP07
+      po_number: PO-2026-OP07
+      invoice_date: "2026-10-06"
+      due_date: "2026-11-05"
+      tax: "0.00"
+      freight: "0.00"
+      status: unmatched
+      lines:
+        - { line_number: 1, sku: SKU-EU-VALVE, description: Precision Hydraulic Valve, qty: "50", unit_price: "180.00", gl_account_code: "1300" }
+    bank_tx:
+      external_ref: BANK-OP07-FX
+      value_date: "2026-10-15"
+      amount: "9855.00"
+      currency_code: USD
+      counterparty: RheinWerk Industrial Components GmbH
+      raw_memo: "WIRE INV-2026-OP07 EUR 9000.00 settled at 1.0950 USD/EUR"
+
+  - code: OP-08
+    archetype: unapplied_credit_memo
+    entity_code: US-HQ
+    vendor_code: VEND-HW
+    currency_code: USD
+    po:
+      po_number: PO-2026-OP08
+      order_date: "2026-10-07"
+      status: received
+      lines:
+        - { line_number: 1, sku: SKU-HW-SRV, description: Rackmount Compute Server, qty: "5", unit_price: "1200.00" }
+    goods_receipts:
+      - gr_number: GR-2026-OP08
+        received_date: "2026-10-12"
+        warehouse_code: US-OHIO-WH1
+        lines:
+          - { sku: SKU-HW-SRV, qty_received: "5" }
+    invoice:
+      invoice_number: INV-2026-OP08
+      po_number: PO-2026-OP08
+      invoice_date: "2026-10-13"
+      due_date: "2026-11-12"
+      tax: "0.00"
+      freight: "0.00"
+      status: unmatched
+      lines:
+        - { line_number: 1, sku: SKU-HW-SRV, description: Rackmount Compute Server, qty: "5", unit_price: "1200.00", gl_account_code: "5200" }
+    credit_memo:
+      memo_number: CM-2026-019
+      amount: "850.00"
+      issue_date: "2026-09-28"
+      status: open
+    bank_tx:
+      external_ref: BANK-OP08-CM
+      value_date: "2026-10-20"
+      amount: "5150.00"
+      currency_code: USD
+      counterparty: Apex Enterprise Hardware Corp.
+      raw_memo: "ACH INV-2026-OP08 net of credit memo CM-2026-019"
+
+  - code: OP-09
+    archetype: early_pay_discount_2_10_net_30
+    entity_code: US-HQ
+    vendor_code: VEND-HW
+    currency_code: USD
+    po:
+      po_number: PO-2026-OP09
+      order_date: "2026-10-04"
+      status: received
+      lines:
+        - { line_number: 1, sku: SKU-HW-SRV, description: Rackmount Compute Server, qty: "10", unit_price: "1200.00" }
+    goods_receipts:
+      - gr_number: GR-2026-OP09
+        received_date: "2026-10-08"
+        warehouse_code: US-OHIO-WH1
+        lines:
+          - { sku: SKU-HW-SRV, qty_received: "10" }
+    invoice:
+      invoice_number: INV-2026-OP09
+      po_number: PO-2026-OP09
+      invoice_date: "2026-10-09"
+      due_date: "2026-11-08"
+      tax: "0.00"
+      freight: "0.00"
+      status: unmatched
+      lines:
+        - { line_number: 1, sku: SKU-HW-SRV, description: Rackmount Compute Server, qty: "10", unit_price: "1200.00", gl_account_code: "5200" }
+    bank_tx:
+      external_ref: BANK-OP09-DISC
+      value_date: "2026-10-17"
+      amount: "11760.00"
+      currency_code: USD
+      counterparty: Apex Enterprise Hardware Corp.
+      raw_memo: "ACH INV-2026-OP09 early pay Day 8 less 2% discount"
+
+  - code: OP-10
+    archetype: lump_sum_remittance_email
+    entity_code: US-HQ
+    vendor_code: VEND-CLOUD
+    currency_code: USD
+    extra_invoices:
+      - po_number: PO-2026-OP10A
+        order_date: "2026-10-01"
+        invoice_number: INV-2026-OP10A
+        invoice_date: "2026-10-04"
+        due_date: "2026-11-03"
+        lines:
+          - { line_number: 1, sku: SKU-CLD-GPU, description: GPU Cluster Batch A, qty: "80", unit_price: "115.00", gl_account_code: "5100" }
+      - po_number: PO-2026-OP10B
+        order_date: "2026-10-02"
+        invoice_number: INV-2026-OP10B
+        invoice_date: "2026-10-05"
+        due_date: "2026-11-04"
+        lines:
+          - { line_number: 1, sku: SKU-CLD-GPU, description: GPU Cluster Batch B, qty: "100", unit_price: "115.00", gl_account_code: "5100" }
+      - po_number: PO-2026-OP10C
+        order_date: "2026-10-03"
+        invoice_number: INV-2026-OP10C
+        invoice_date: "2026-10-06"
+        due_date: "2026-11-05"
+        lines:
+          - { line_number: 1, sku: SKU-CLD-STOR, description: Object Storage Tier, qty: "100", unit_price: "42.00", gl_account_code: "5100" }
+    credit_memo:
+      memo_number: CM-2026-OP10
+      amount: "550.00"
+      issue_date: "2026-10-07"
+      status: open
+    bank_tx:
+      external_ref: BANK-OP10-LUMPSUM
+      value_date: "2026-10-19"
+      amount: "24350.00"
+      currency_code: USD
+      counterparty: Stratus Cloud Infrastructure Inc.
+      raw_memo: "WIRE OCT BATCH SEE REMITTANCE EMAIL"
+      remittance_s3_key: remittances/2026-10/BANK-OP10-LUMPSUM.eml
+      remittance_email: |
+        From: treasury@clearledger-demo.example
+        To: ar@stratuscloud.example
+        Subject: Remittance Advice - Wire Ref BANK-OP10-LUMPSUM ($24,350.00)
+
+        Hi team,
+        We sent one lump-sum wire today for $24,350.00 covering October cloud usage:
+          - INV-2026-OP10A : $9,200.00
+          - INV-2026-OP10B : $11,500.00
+          - INV-2026-OP10C : $4,200.00
+          - Less credit memo CM-2026-OP10 (SLA outage credit): -$550.00
+        Total settled: $24,350.00. Please apply to our account.
+
+  - code: OP-11
+    archetype: temporal_rag_historical_rate_valid
+    entity_code: US-HQ
+    vendor_code: VEND-CLOUD
+    currency_code: USD
+    po:
+      po_number: PO-2026-OP11
+      order_date: "2026-04-10"
+      status: received
+      lines:
+        - { line_number: 1, sku: SKU-CLD-GPU, description: Dedicated GPU Compute Node (Q1/Q2 Rate), qty: "40", unit_price: "105.00" }
+    invoice:
+      invoice_number: INV-2026-OP11
+      po_number: PO-2026-OP11
+      invoice_date: "2026-04-15"
+      due_date: "2026-05-15"
+      tax: "0.00"
+      freight: "0.00"
+      status: unmatched
+      lines:
+        - { line_number: 1, sku: SKU-CLD-GPU, description: Dedicated GPU Compute Node (H1 2026 v1.0 rate), qty: "40", unit_price: "105.00", gl_account_code: "5100" }
+
+  - code: OP-12
+    archetype: temporal_rag_expired_rate_violation
+    entity_code: US-HQ
+    vendor_code: VEND-FREIGHT
+    currency_code: USD
+    pdf_style: digital
+    po:
+      po_number: PO-2026-OP12
+      order_date: "2026-10-10"
+      status: received
+      lines:
+        - { line_number: 1, sku: SKU-FRT-PALLET, description: Standard Pallet Haul, qty: "12", unit_price: "225.00" }
+    goods_receipts:
+      - gr_number: GR-2026-OP12
+        received_date: "2026-10-14"
+        warehouse_code: US-OHIO-WH1
+        lines:
+          - { sku: SKU-FRT-PALLET, qty_received: "12" }
+    invoice:
+      invoice_number: INV-2026-OP12
+      po_number: PO-2026-OP12
+      invoice_date: "2026-10-15"
+      due_date: "2026-11-14"
+      tax: "0.00"
+      freight: "210.00"
+      status: unmatched
+      pdf_note: "Includes $210 fuel surcharge; H1 2026 cap was $150, H2 2026 active cap is $250."
+      lines:
+        - { line_number: 1, sku: SKU-FRT-PALLET, description: Standard Pallet Haul (billed at $240 vs $225 H2 rate), qty: "12", unit_price: "240.00", gl_account_code: "5240" }
+
+  - code: OP-13
+    archetype: missing_po_non_po_expense
+    entity_code: US-HQ
+    vendor_code: VEND-CONSULT
+    currency_code: USD
+    pdf_style: scanned
+    invoice:
+      invoice_number: INV-2026-OP13
+      po_number: null
+      invoice_date: "2026-10-14"
+      due_date: "2026-11-28"
+      tax: "0.00"
+      freight: "0.00"
+      status: unmatched
+      pdf_note: "Ad-hoc SOX readiness advisory workshop; no PO issued prior to engagement."
+      lines:
+        - { line_number: 1, sku: SKU-ADV-SOX, description: SOX Controls Readiness Workshop, qty: "1", unit_price: "6200.00", gl_account_code: "5300" }
+
+  - code: OP-14
+    archetype: closed_fiscal_period_trap
+    entity_code: US-HQ
+    vendor_code: VEND-CONSULT
+    currency_code: USD
+    po:
+      po_number: PO-2026-OP14
+      order_date: "2026-09-10"
+      status: received
+      lines:
+        - { line_number: 1, sku: SKU-ADV-TAX, description: Q3 Tax Advisory Retainer, qty: "1", unit_price: "3200.00" }
+    invoice:
+      invoice_number: INV-2026-OP14
+      po_number: PO-2026-OP14
+      invoice_date: "2026-09-25"
+      due_date: "2026-11-09"
+      tax: "0.00"
+      freight: "0.00"
+      status: unmatched
+      lines:
+        - { line_number: 1, sku: SKU-ADV-TAX, description: Q3 Tax Advisory Retainer (late arrival for closed 2026-09), qty: "1", unit_price: "3350.00", gl_account_code: "5300" }
+
+  - code: OP-15
+    archetype: uncoded_sales_tax_within_tolerance
+    entity_code: US-HQ
+    vendor_code: VEND-HW
+    currency_code: USD
+    po:
+      po_number: PO-2026-OP15
+      order_date: "2026-10-08"
+      status: received
+      lines:
+        - { line_number: 1, sku: SKU-HW-SW, description: Enterprise L3 Switch, qty: "4", unit_price: "450.00" }
+    goods_receipts:
+      - gr_number: GR-2026-OP15
+        received_date: "2026-10-12"
+        warehouse_code: US-OHIO-WH1
+        lines:
+          - { sku: SKU-HW-SW, qty_received: "4" }
+    invoice:
+      invoice_number: INV-2026-OP15
+      po_number: PO-2026-OP15
+      invoice_date: "2026-10-13"
+      due_date: "2026-11-12"
+      tax: "95.00"
+      freight: "0.00"
+      status: unmatched
+      lines:
+        - { line_number: 1, sku: SKU-HW-SW, description: Enterprise L3 Switch, qty: "4", unit_price: "450.00", gl_account_code: "5200" }
+
+  - code: OP-16
+    archetype: eu_early_pay_discount
+    entity_code: EU-SUB
+    vendor_code: VEND-SAAS-EU
+    currency_code: EUR
+    po:
+      po_number: PO-2026-OP16
+      order_date: "2026-10-03"
+      status: received
+      lines:
+        - { line_number: 1, sku: SKU-EU-BI, description: NordicData Enterprise Seat Pack, qty: "20", unit_price: "250.00" }
+    invoice:
+      invoice_number: INV-2026-OP16
+      po_number: PO-2026-OP16
+      invoice_date: "2026-10-05"
+      due_date: "2026-11-04"
+      tax: "0.00"
+      freight: "0.00"
+      status: unmatched
+      lines:
+        - { line_number: 1, sku: SKU-EU-BI, description: NordicData Enterprise Seat Pack, qty: "20", unit_price: "250.00", gl_account_code: "5100" }
+    bank_tx:
+      external_ref: BANK-OP16-EUDISC
+      value_date: "2026-10-12"
+      amount: "4900.00"
+      currency_code: EUR
+      counterparty: NordicData Analytics AB
+      raw_memo: "SEPA INV-2026-OP16 settled Day 7 less 2% early pay discount"
+
+  - code: OP-17
+    archetype: multi_receipt_partial_backorder
+    entity_code: EU-SUB
+    vendor_code: VEND-RAW-EU
+    currency_code: EUR
+    po:
+      po_number: PO-2026-OP17
+      order_date: "2026-10-02"
+      status: partially_received
+      lines:
+        - { line_number: 1, sku: SKU-EU-VALVE, description: Precision Hydraulic Valve, qty: "50", unit_price: "180.00" }
+    goods_receipts:
+      - gr_number: GR-2026-OP17A
+        received_date: "2026-10-06"
+        warehouse_code: EU-FRA-WH1
+        lines:
+          - { sku: SKU-EU-VALVE, qty_received: "30" }
+      - gr_number: GR-2026-OP17B
+        received_date: "2026-10-11"
+        warehouse_code: EU-FRA-WH1
+        lines:
+          - { sku: SKU-EU-VALVE, qty_received: "10" }
+    invoice:
+      invoice_number: INV-2026-OP17
+      po_number: PO-2026-OP17
+      invoice_date: "2026-10-12"
+      due_date: "2026-11-11"
+      tax: "0.00"
+      freight: "0.00"
+      status: unmatched
+      lines:
+        - { line_number: 1, sku: SKU-EU-VALVE, description: Precision Hydraulic Valve (10 units backordered), qty: "50", unit_price: "180.00", gl_account_code: "1300" }
+
+  - code: OP-18
+    archetype: cross_currency_usd_invoice_for_eu_entity
+    entity_code: EU-SUB
+    vendor_code: VEND-CLOUD
+    currency_code: USD
+    po:
+      po_number: PO-2026-OP18
+      order_date: "2026-10-10"
+      status: received
+      lines:
+        - { line_number: 1, sku: SKU-CLD-GPU, description: EU Inference GPU Allocation, qty: "30", unit_price: "115.00" }
+    invoice:
+      invoice_number: INV-2026-OP18
+      po_number: PO-2026-OP18
+      invoice_date: "2026-10-15"
+      due_date: "2026-11-14"
+      tax: "0.00"
+      freight: "0.00"
+      status: unmatched
+      lines:
+        - { line_number: 1, sku: SKU-CLD-GPU, description: EU Inference GPU Allocation (USD billed to EU-SUB), qty: "30", unit_price: "115.00", gl_account_code: "5100" }

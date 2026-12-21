@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 class DatabaseSettings(BaseSettings):
     """Database connection settings loaded from environment variables."""
 
-    model_config = SettingsConfigDict(extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     database_url: str = (
         "postgresql+psycopg://clearledger:clearledger_local_dev@localhost:20543/clearledger"
