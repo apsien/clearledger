@@ -1,6 +1,6 @@
 # Implementation Log
 
-Living record of what each phase shipped, key engineering trade-offs, and migrations.
+Chronological record of what each phase shipped, key engineering trade-offs, and migrations (most recent phase at the bottom).
 
 ## Phase 0A — Repository Bootstrap & Service Skeleton (`feat/0a-repo-bootstrap`)
 
@@ -14,3 +14,12 @@ Living record of what each phase shipped, key engineering trade-offs, and migrat
 * **Key Trade-Offs:**
   * Used a single root `pyproject.toml` with `[tool.uv] package = false` and parameterized `infra/docker/python.Dockerfile` (copying only `clearledger_core` + the target service) to keep builds lean and reproducible without introducing extra build-backend packages.
   * Pinned all Python, npm, and container versions to releases at least two weeks old for stability.
+
+## Phase 0B — CI Pipeline & Architecture Documentation (`feat/0b-ci-pipeline`)
+
+* **Shipped:**
+  * GitHub Actions CI workflow (`.github/workflows/ci.yml`) triggering on `push` to `main` and `workflow_dispatch`, with least-privilege `contents: read` permissions and immutable commit-SHA action pins (`actions/checkout`, `astral-sh/setup-uv`, `pnpm/action-setup`, `actions/setup-node`).
+  * Parallel `python`, `web`, and `docker` CI jobs validating Ruff, Mypy strict, Pytest, ESLint, TypeScript, Next.js build, `docker compose config -q`, and all 5 container builds.
+  * Detailed system architecture blueprint (`docs/architecture.md`) and 4 sequence diagrams (`docs/flows.md`), linked from `README.md` and `docs/repo.md`.
+* **Key Trade-Offs:**
+  * CI triggers on `push` to `main` and `workflow_dispatch` rather than feature-branch pushes, matching the repository convention that feature/fix branches stay local and only `main` is pushed to GitHub.
