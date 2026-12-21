@@ -68,6 +68,12 @@ In non-production environments, `api` exposes an embedded OIDC-compliant Demo Id
 * Default local/demo password: `try-clearledger` (`DEMO_ADMIN_USE_SHARED_PASSWORD=true`). Set `DEMO_ADMIN_USE_SHARED_PASSWORD=false` and `DEMO_ADMIN_PASSWORD=<secret>` to lock `maya.admin` to a separate credential.
 * `AUTH_MODE=demo_idp` is hard-blocked from starting when `CLEARLEDGER_ENV=production`.
 
+## ERP & Bank MCP Server (`services/erp-mcp`)
+
+* Streamable HTTP MCP endpoint: `http://localhost:20801/mcp` (requires `Authorization: Bearer <ERP_MCP_TOKEN>`)
+* Health endpoint: `http://localhost:20801/healthz` (unauthenticated)
+* Exposes 13 typed tools across the `procurement`, `subledger`, and `bank` schemas plus S3 remittance retrieval; `post_journal_entry` requires a signed Controller approval token (`ERP_MCP_APPROVAL_SECRET`).
+
 Stop the stack:
 
 ```bash
