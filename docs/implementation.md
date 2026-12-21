@@ -54,3 +54,13 @@ Chronological record of what each phase shipped, key engineering trade-offs, and
   * FastAPI integration (`services/api/src/clearledger_api/deps.py`, `routes/auth.py`, `main.py` app factory) exposing `GET /api/v1/auth/me` and `POST /api/v1/auth/check-approval`, plus `tests/test_auth.py`.
 * **Key Trade-Offs:**
   * Used a single RS256 `JwtVerifier` code path backed by JWKS across both production enterprise SSO and the non-prod embedded Demo IdP, avoiding an extra identity-server container while keeping local/CI/demo/staging token validation identical to production.
+
+## Phase 2B — Dedicated ERP & Bank MCP Server (`feat/2b-erp-mcp-server`)
+
+* **Shipped:**
+  * Pinned official MCP Python SDK (`mcp==2.3.0`) and promoted `httpx==0.29.0` to runtime dependencies.
+  * Cryptographic Controller approval tokens (`packages/clearledger_core/src/clearledger_core/mcp_auth.py`) binding HS256 signatures to the canonical SHA-256 hash of a balanced `JournalEntryDraft` and enforcing Controller role + Segregation of Duties.
+  * Dedicated `services/erp-mcp/` Streamable HTTP MCP server (`stateless_http=True`, `json_response=True`, constant-time Bearer token middleware on `/mcp`) exposing 13 tools across `procurement`, `subledger`, and `bank` schemas + Moto/AWS S3 remittance advice retrieval, with strict write guards on `post_journal_entry` (signed token, SoD, balanced `Decimal` lines, active GLs, open fiscal period).
+  * Unit tests + live official MCP Streamable HTTP client integration tests (`tests/test_erp_mcp.py`).
+* **Key Trade-Offs:**
+  * Configured `MCPServer.streamable_http_app` with `stateless_http=True` and `json_response=True` so multiple ECS Fargate replicas behind an ALB can serve MCP tool calls without sticky sessions.

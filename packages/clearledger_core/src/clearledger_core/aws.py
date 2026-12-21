@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import boto3
+import botocore.session
 from botocore.exceptions import ClientError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -36,15 +37,25 @@ class AwsBootstrapSummary:
     shadow_dlq_url: str
 
 
-def _client_kwargs(settings: AwsSettings) -> dict[str, Any]:
-    kwargs: dict[str, Any] = {"region_name": settings.aws_region}
+def _build_boto_client(service_name: str, settings: AwsSettings) -> Any:
+    """Create a boto3 client, ignoring ambient AWS_PROFILE when explicit creds are set."""
+    if settings.aws_access_key_id and settings.aws_secret_access_key:
+        bc_session = botocore.session.Session(
+            session_vars={"profile": (None, None, None, None)},
+        )
+        session = boto3.Session(
+            aws_access_key_id=settings.aws_access_key_id,
+            aws_secret_access_key=settings.aws_secret_access_key,
+            region_name=settings.aws_region,
+            botocore_session=bc_session,
+        )
+    else:
+        session = boto3.Session(region_name=settings.aws_region)
+
+    kwargs: dict[str, Any] = {}
     if settings.aws_endpoint_url:
         kwargs["endpoint_url"] = settings.aws_endpoint_url
-    if settings.aws_access_key_id:
-        kwargs["aws_access_key_id"] = settings.aws_access_key_id
-    if settings.aws_secret_access_key:
-        kwargs["aws_secret_access_key"] = settings.aws_secret_access_key
-    return kwargs
+    return session.client(service_name, **kwargs)
 
 
 class ArtifactStore:
@@ -52,18 +63,24 @@ class ArtifactStore:
 
     def __init__(self, settings: AwsSettings | None = None) -> None:
         self._settings = settings or AwsSettings()
-        self._client = boto3.client("s3", **_client_kwargs(self._settings))
+        self._client: Any | None = None
         self.bucket = self._settings.clearledger_artifacts_bucket
+
+    def _s3(self) -> Any:
+        if self._client is None:
+            self._client = _build_boto_client("s3", self._settings)
+        return self._client
 
     def ensure_bucket(self) -> str:
         """Create the artifacts bucket if it does not already exist."""
+        client = self._s3()
         try:
-            self._client.head_bucket(Bucket=self.bucket)
+            client.head_bucket(Bucket=self.bucket)
         except ClientError:
             if self._settings.aws_region == "us-east-1":
-                self._client.create_bucket(Bucket=self.bucket)
+                client.create_bucket(Bucket=self.bucket)
             else:
-                self._client.create_bucket(
+                client.create_bucket(
                     Bucket=self.bucket,
                     CreateBucketConfiguration={"LocationConstraint": self._settings.aws_region},
                 )
@@ -77,7 +94,7 @@ class ArtifactStore:
         content_type: str = "application/octet-stream",
     ) -> str:
         """Upload binary content to S3 and return the object key."""
-        self._client.put_object(
+        self._s3().put_object(
             Bucket=self.bucket,
             Key=key,
             Body=data,
@@ -97,14 +114,14 @@ class ArtifactStore:
 
     def get_bytes(self, key: str) -> bytes:
         """Download raw object bytes from S3."""
-        response = self._client.get_object(Bucket=self.bucket, Key=key)
+        response = self._s3().get_object(Bucket=self.bucket, Key=key)
         body: bytes = response["Body"].read()
         return body
 
     def list_keys(self, prefix: str = "") -> list[str]:
         """List object keys under the given prefix."""
         keys: list[str] = []
-        paginator = self._client.get_paginator("list_objects_v2")
+        paginator = self._s3().get_paginator("list_objects_v2")
         for page in paginator.paginate(Bucket=self.bucket, Prefix=prefix):
             for item in page.get("Contents", []):
                 keys.append(str(item["Key"]))
@@ -140,7 +157,7 @@ def ensure_aws_resources(settings: AwsSettings | None = None) -> AwsBootstrapSum
     store = ArtifactStore(cfg)
     bucket = store.ensure_bucket()
 
-    sqs = boto3.client("sqs", **_client_kwargs(cfg))
+    sqs = _build_boto_client("sqs", cfg)
     exc_url, exc_dlq_url = _ensure_queue_with_dlq(sqs, cfg.clearledger_exceptions_queue)
     shadow_url, shadow_dlq_url = _ensure_queue_with_dlq(sqs, cfg.clearledger_shadow_queue)
 
