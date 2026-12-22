@@ -63,6 +63,7 @@ services:
       GATEWAY_API_KEY: ${GATEWAY_API_KEY:-clearledger-local-gateway-key}
       WORKER_URL: http://worker:8003
       WORKER_API_KEY: ${WORKER_API_KEY:-clearledger-local-worker-key}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:20300,http://127.0.0.1:20300}
       AUTH_MODE: ${AUTH_MODE:-demo_idp}
       OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:-http://localhost:20800/auth/demo}
       OIDC_JWKS_URL: ${OIDC_JWKS_URL:-http://localhost:20800/auth/demo/.well-known/jwks.json}

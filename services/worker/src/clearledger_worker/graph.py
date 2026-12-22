@@ -656,7 +656,8 @@ def build_tier2_graph(
                     ),
                 )
             )
-            rationale = f"{rationale} {chat_resp.text}".strip()
+            if chat_resp.provider != "stub" and chat_resp.text.strip():
+                rationale = f"{rationale} {chat_resp.text.strip()}".strip()
             usage = _merge_usage(
                 usage,
                 in_tok=chat_resp.usage.input_tokens,

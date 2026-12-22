@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 import httpx
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from clearledger_api.routes.auth import auth_router, demo_auth_router
@@ -32,6 +33,10 @@ class ApiRuntimeSettings(BaseSettings):
     rag_use_gateway: bool = False
     worker_url: str = "http://localhost:20803"
     worker_api_key: str = "clearledger-local-worker-key"
+    cors_origins: str = "http://localhost:20300,http://127.0.0.1:20300"
+
+    def parsed_cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
 
 def create_api_app(
@@ -67,6 +72,16 @@ def create_api_app(
         settings=service_settings,
         lifespan=_lifespan,
     )
+
+    origins = runtime_cfg.parsed_cors_origins()
+    if origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+            allow_headers=["Authorization", "Content-Type", "X-Request-Id"],
+        )
 
     demo_idp: DemoIdP | None = None
     effective_jwks_provider = jwks_provider
