@@ -18,14 +18,17 @@ make check
 docker compose config -q
 ```
 
-## GitHub Actions CI (`.github/workflows/ci.yml`)
+## GitHub Actions CI & Deployment Workflows (`.github/workflows/`)
 
-* **Triggers:** `push` to `main` and manual `workflow_dispatch`.
-* **Permissions:** Least-privilege `contents: read`; all third-party actions are pinned to immutable commit SHAs.
-* **Jobs (all on `ubuntu-24.04`):**
-  * `python` — `uv sync --frozen`, Ruff (`check` + `format --check`), Mypy (`--strict`), Pytest, and `$0` evaluation gates (`evals.runner`).
+* **Security baseline:** Least-privilege `permissions` on every workflow; all third-party actions are pinned to immutable 40-character commit SHAs; zero static AWS keys (OIDC only).
+* **`ci.yml`** (`push` to `main` + `workflow_dispatch`):
+  * `python` — `uv sync --frozen`, Ruff (`check` + `format --check`), Mypy (`--strict`), Pytest, and `$0` 60-case evaluation gates (`evals.runner`).
   * `web` — `pnpm install --frozen-lockfile`, ESLint, TypeScript (`tsc --noEmit`), and Next.js production build.
-  * `docker` — `docker compose config -q` and `docker compose build` across `api`, `erp-mcp`, `gateway`, `worker`, and `web`.
+  * `terraform` — `terraform fmt -check` and offline `terraform validate` across `infra/terraform/shared` and `infra/terraform/env`.
+  * `docker` — `docker compose --profile observability config -q` and container builds for all 6 images.
+  * `push-images` — Builds and pushes immutable git-SHA images to ECR via `clearledger-github-push` (runs on `main` when `vars.AWS_ACCOUNT_ID` is set).
+* **`evals.yml`** (`workflow_dispatch`): Manual on-demand evaluation & optional LangSmith sync.
+* **`deploy-staging.yml`**, **`promote-prod.yml`**, **`destroy.yml`** (`workflow_dispatch`): OIDC-authenticated deployment, staging-SHA-verified production promotion, and confirmation-guarded teardown (see [Deploying to AWS](deploy-to-aws.md)).
 
 ## Service Layout
 

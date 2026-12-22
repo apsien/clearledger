@@ -17,8 +17,11 @@ RUN uv sync --frozen --no-dev
 
 COPY packages/clearledger_core/src /app/packages/clearledger_core/src
 COPY services/${SERVICE_DIR}/src /app/services/${SERVICE_DIR}/src
+COPY alembic.ini /app/alembic.ini
+COPY migrations /app/migrations
+COPY seed /app/seed
 
-ENV PYTHONPATH="/app/packages/clearledger_core/src:/app/services/${SERVICE_DIR}/src"
+ENV PYTHONPATH="/app/packages/clearledger_core/src:/app/services/${SERVICE_DIR}/src:/app"
 
 RUN addgroup --system app && adduser --system --ingroup app app
 USER app

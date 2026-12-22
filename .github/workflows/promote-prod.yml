@@ -1,0 +1,73 @@
+name: Promote to Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Immutable git SHA currently running and healthy on staging"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: clearledger-promote-production
+  cancel-in-progress: false
+
+jobs:
+  promote-production:
+    name: Promote Verified Staging SHA to Production
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify target commit SHA is currently healthy on staging
+        run: bash scripts/aws/smoke.sh staging "${{ inputs.image_tag }}"
+
+      - name: Configure AWS credentials via OIDC (scoped deploy role)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/clearledger-github-deploy
+          aws-region: ${{ vars.AWS_REGION || 'us-east-2' }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.1"
+
+      - name: Apply production Terraform environment (with enterprise OIDC)
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+          TF_VAR_oidc_issuer_url: ${{ vars.PROD_OIDC_ISSUER_URL }}
+          TF_VAR_oidc_jwks_url: ${{ vars.PROD_OIDC_JWKS_URL }}
+          TF_VAR_oidc_audience: ${{ vars.PROD_OIDC_AUDIENCE || 'clearledger-api' }}
+          TF_VAR_oidc_role_claim: ${{ vars.PROD_OIDC_ROLE_CLAIM || 'roles' }}
+        run: bash scripts/aws/deploy.sh up production "${{ inputs.image_tag }}"
+
+      - name: Wait for production ECS services to stabilize
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+        run: |
+          aws ecs wait services-stable \
+            --region "${AWS_REGION}" \
+            --cluster clearledger-production \
+            --services \
+              clearledger-production-api \
+              clearledger-production-erp-mcp \
+              clearledger-production-gateway \
+              clearledger-production-worker \
+              clearledger-production-web \
+              clearledger-production-observability
+
+      - name: Run database migrations on production
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+        run: bash scripts/aws/run-ecs-task.sh production alembic upgrade head
+
+      - name: Run production HTTPS smoke checks
+        run: bash scripts/aws/smoke.sh production "${{ inputs.image_tag }}"
