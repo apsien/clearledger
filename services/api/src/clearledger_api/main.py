@@ -13,6 +13,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from clearledger_api.routes.auth import auth_router, demo_auth_router
 from clearledger_api.routes.policies import policies_router
 from clearledger_api.routes.reconciliation import reconciliation_router
+from clearledger_api.routes.shadow import shadow_router
 from clearledger_core.auth import AuthSettings, DemoIdP, JwtVerifier
 from clearledger_core.aws import AwsSettings
 from clearledger_core.config import ServiceSettings
@@ -100,6 +101,7 @@ def create_api_app(
     app.include_router(auth_router)
     app.include_router(reconciliation_router)
     app.include_router(policies_router)
+    app.include_router(shadow_router)
     return app
 
 

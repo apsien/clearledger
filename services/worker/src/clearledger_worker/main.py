@@ -26,6 +26,7 @@ from clearledger_worker.config import WorkerSettings
 from clearledger_worker.consumer import WorkerRunner
 from clearledger_worker.graph import GraphRuntimeDeps, build_tier2_graph
 from clearledger_worker.mcp_client import ErpMcpClient, StreamableHttpErpMcpClient
+from clearledger_worker.shadow import ShadowRunner
 
 logger = logging.getLogger("clearledger.worker")
 
@@ -127,7 +128,15 @@ async def _ensure_runner(fastapi_app: FastAPI) -> WorkerRunner:
     )
     graph = build_tier2_graph(deps, checkpointer=checkpointer)
     runner = WorkerRunner(graph=graph, deps=deps, aws_settings=aws_cfg)
+    shadow_runner = ShadowRunner(
+        champion_graph=graph,
+        deps=deps,
+        challenger_graph=fastapi_app.state.challenger_graph,
+        challenger_version=cfg.challenger_graph_version,
+        aws_settings=aws_cfg,
+    )
     fastapi_app.state.runner = runner
+    fastapi_app.state.shadow_runner = shadow_runner
     return runner
 
 
@@ -140,6 +149,7 @@ def create_worker_app(
     erp_mcp: ErpMcpClient | None = None,
     gateway_client: GatewayClient | None = None,
     artifact_store: ArtifactStore | None = None,
+    challenger_graph: Any | None = None,
     use_gateway: bool = True,
     enable_s3: bool = True,
 ) -> FastAPI:
@@ -150,16 +160,27 @@ def create_worker_app(
     @asynccontextmanager
     async def _lifespan(fastapi_app: FastAPI) -> AsyncIterator[None]:
         poll_task: asyncio.Task[None] | None = None
-        if cfg.worker_sqs_enabled:
+        if cfg.worker_sqs_enabled or cfg.worker_shadow_sqs_enabled:
 
             async def _poll_loop() -> None:
                 while True:
                     try:
                         runner = await _ensure_runner(fastapi_app)
-                        await runner.poll_sqs_once(
-                            max_messages=cfg.worker_max_messages,
-                            wait_seconds=cfg.worker_poll_wait_seconds,
-                        )
+                        if cfg.worker_sqs_enabled:
+                            await runner.poll_sqs_once(
+                                max_messages=cfg.worker_max_messages,
+                                wait_seconds=cfg.worker_poll_wait_seconds,
+                            )
+                        if cfg.worker_shadow_sqs_enabled:
+                            shadow_runner: ShadowRunner | None = fastapi_app.state.shadow_runner
+                            if shadow_runner is not None:
+                                try:
+                                    await shadow_runner.poll_shadow_sqs_once(
+                                        max_messages=cfg.worker_max_messages,
+                                        wait_seconds=1,
+                                    )
+                                except Exception:
+                                    logger.exception("Isolated shadow SQS poll error")
                     except asyncio.CancelledError:
                         raise
                     except Exception:
@@ -197,9 +218,11 @@ def create_worker_app(
     app.state.erp_mcp = erp_mcp
     app.state.gateway_client = gateway_client
     app.state.artifact_store = artifact_store
+    app.state.challenger_graph = challenger_graph
     app.state.use_gateway = use_gateway
     app.state.enable_s3 = enable_s3
     app.state.runner = None
+    app.state.shadow_runner = None
 
     @app.post(
         "/internal/exceptions/{exception_id}/process",
@@ -262,6 +285,33 @@ def create_worker_app(
             wait_seconds=1,
         )
         return {"processed": processed}
+
+    @app.post(
+        "/internal/shadow/{exception_id}/evaluate",
+        tags=["shadow"],
+        dependencies=[Depends(_require_worker_key)],
+    )
+    async def evaluate_shadow_endpoint(
+        exception_id: UUID,
+        request: Request,
+    ) -> dict[str, Any]:
+        await _ensure_runner(request.app)
+        shadow_runner: ShadowRunner = request.app.state.shadow_runner
+        return await shadow_runner.evaluate_exception(exception_id)
+
+    @app.post(
+        "/internal/sqs/poll-shadow-once",
+        tags=["shadow"],
+        dependencies=[Depends(_require_worker_key)],
+    )
+    async def poll_shadow_sqs_once_endpoint(request: Request) -> dict[str, int]:
+        await _ensure_runner(request.app)
+        shadow_runner: ShadowRunner = request.app.state.shadow_runner
+        evaluated = await shadow_runner.poll_shadow_sqs_once(
+            max_messages=cfg.worker_max_messages,
+            wait_seconds=1,
+        )
+        return {"evaluated": evaluated}
 
     return app
 

@@ -139,7 +139,10 @@ def build_tier2_graph(
 
         with deps.session_factory() as session:
             exc_row = session.get(ReconciliationException, exc_id)
-            if exc_row is not None and exc_row.status == "open":
+            is_shadow = (
+                state.get("variant") == "challenger" or state.get("rollout_mode") == "shadow"
+            )
+            if not is_shadow and exc_row is not None and exc_row.status == "open":
                 exc_row.status = "investigating"
                 exc_row.langgraph_thread_id = state["thread_id"]
                 session.commit()
