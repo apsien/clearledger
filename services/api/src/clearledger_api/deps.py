@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Generator
 from typing import Annotated
 
 from fastapi import Depends, Header, HTTPException, Request, status
+from sqlalchemy.orm import Session
 
 from clearledger_core.auth import (
     AuthenticatedUser,
@@ -15,6 +16,19 @@ from clearledger_core.auth import (
     Role,
     require_roles,
 )
+from clearledger_core.db import create_session_factory, create_sync_engine
+
+
+def get_db_session(request: Request) -> Generator[Session, None, None]:
+    """Yield a SQLAlchemy session from the lazily initialized API engine."""
+    session_factory = request.app.state.session_factory
+    if session_factory is None:
+        engine = create_sync_engine(request.app.state.database_url)
+        session_factory = create_session_factory(engine)
+        request.app.state.db_engine = engine
+        request.app.state.session_factory = session_factory
+    with session_factory() as session:
+        yield session
 
 
 def get_current_user(

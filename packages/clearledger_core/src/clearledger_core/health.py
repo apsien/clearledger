@@ -1,6 +1,7 @@
 """Standardized health-check app factory for ClearLedger services."""
 
 from datetime import UTC, datetime
+from typing import Any
 
 from fastapi import FastAPI
 from pydantic import BaseModel
@@ -24,10 +25,11 @@ def create_service_app(
     service_name: str,
     title: str,
     settings: ServiceSettings | None = None,
+    lifespan: Any = None,
 ) -> FastAPI:
     """Build a FastAPI application with a consistent /healthz endpoint."""
     cfg = settings or ServiceSettings()
-    app = FastAPI(title=title, version=__version__)
+    app = FastAPI(title=title, version=__version__, lifespan=lifespan)
 
     @app.get("/healthz", response_model=HealthResponse, tags=["health"])
     def healthz() -> HealthResponse:
