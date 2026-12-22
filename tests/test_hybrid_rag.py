@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import math
 import os
+import subprocess
+import sys
 from datetime import date
 from pathlib import Path
 from uuid import uuid4
@@ -87,6 +89,27 @@ def test_reciprocal_rank_fusion_combines_multiple_signals() -> None:
     fused = reciprocal_rank_fusion([a, b, c], [b, a, c], [b, c, a], k=60)
     # b is ranked #2, #1, #1 -> highest fused score
     assert fused[b] > fused[a] > fused[c]
+
+
+def test_rag_ingest_module_runs_without_runpy_warning() -> None:
+    env = dict(os.environ)
+    env["PYTHONPATH"] = "packages/clearledger_core/src"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-W",
+            "error::RuntimeWarning",
+            "-m",
+            "clearledger_core.rag.ingest",
+            "--help",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert "RuntimeWarning" not in proc.stderr
 
 
 def test_pinecone_store_validates_missing_configuration() -> None:
