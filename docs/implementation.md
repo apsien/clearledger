@@ -64,3 +64,13 @@ Chronological record of what each phase shipped, key engineering trade-offs, and
   * Unit tests + live official MCP Streamable HTTP client integration tests (`tests/test_erp_mcp.py`).
 * **Key Trade-Offs:**
   * Configured `MCPServer.streamable_http_app` with `stateless_http=True` and `json_response=True` so multiple ECS Fargate replicas behind an ALB can serve MCP tool calls without sticky sessions.
+
+## Phase 2C — Tier-1 Deterministic Matcher, SQS Publisher & Core REST API (`feat/2c-tier1-matcher-api`)
+
+* **Shipped:**
+  * SQS exception and shadow-fanout publisher (`packages/clearledger_core/src/clearledger_core/sqs.py`) publishing structured `SqsExceptionMessage` events to `clearledger-reconciliation-exceptions` and optionally mirroring Challenger copies to `clearledger-shadow-fanout`.
+  * Deterministic Tier-1 2-way/3-way reconciliation engine (`packages/clearledger_core/src/clearledger_core/reconciliation/tier1.py`) executing purely in SQL + Python `Decimal` (`$0.00` LLM cost) with hard fraud/control pre-checks (suspended vendor, 7-day vendor bank-account change hold, exact/near duplicate block, split-invoice structuring below clerk cap, inactive GL, closed fiscal period), exact SKU/price/quantity verification, `<= $0.05` penny-rounding tolerance, linked credit memo check, 1-to-1 bank settlement match, lump-sum remittance routing, and canonical SHA-256 SOX `audit_events`.
+  * RBAC-protected REST API endpoints (`services/api/src/clearledger_api/routes/reconciliation.py`): `POST/GET /api/v1/reconciliation/runs`, `GET /api/v1/exceptions`, `GET /api/v1/exceptions/{id}`, `GET /api/v1/journal-entries`, and `GET /api/v1/audit-events`, wired into `services/api/src/clearledger_api/main.py`, `.env.example`, and `docker-compose.yml`.
+  * Offline unit tests and live Postgres + Moto integration tests (`tests/test_tier1_matcher.py`) proving 75/75 Good invoices reconcile at `$0.00` LLM cost and 0/28 Bad/Adversarial invoices auto-reconcile (`$0.00` leakage) with all 29 exceptions enqueued to SQS.
+* **Key Trade-Offs:**
+  * Kept database engine and SQS client initialization lazy on `app.state` with `lifespan` cleanup so health and auth tests remain fast and fully offline while containerized runs cleanly pool and dispose connections.

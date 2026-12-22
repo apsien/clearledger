@@ -50,6 +50,13 @@ services:
     environment:
       CLEARLEDGER_ENV: ${CLEARLEDGER_ENV:-local}
       CLEARLEDGER_GIT_SHA: ${CLEARLEDGER_GIT_SHA:-dev}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-clearledger}:${POSTGRES_PASSWORD:-clearledger_local_dev}@postgres:5432/${POSTGRES_DB:-clearledger}
+      AWS_ENDPOINT_URL: http://aws-mock:5000
+      AWS_REGION: ${AWS_REGION:-us-east-2}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-test}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-test}
+      ROLLOUT_MODE: ${ROLLOUT_MODE:-hitl_copilot}
+      SHADOW_MODE_ENABLED: ${SHADOW_MODE_ENABLED:-false}
       AUTH_MODE: ${AUTH_MODE:-demo_idp}
       OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:-http://localhost:20800/auth/demo}
       OIDC_JWKS_URL: ${OIDC_JWKS_URL:-http://localhost:20800/auth/demo/.well-known/jwks.json}
