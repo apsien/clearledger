@@ -1,11 +1,16 @@
 import type {
+  AuditEventItem,
   DemoPersona,
   DemoTokenResponse,
   ExceptionDecisionResponse,
   ExceptionDetailResponse,
   JournalEntryItem,
+  OverviewMetricsResponse,
   ReconciliationExceptionItem,
+  ShadowComparisonItem,
+  ShadowSummaryResponse,
   TriggerRunResponse,
+  UpdateRolloutModeResponse,
   UserProfile,
 } from "./types";
 
@@ -147,6 +152,79 @@ export async function fetchJournalEntries(
   return requestJson<JournalEntryItem[]>(
     `/api/v1/journal-entries?${qs.toString()}`,
     {},
+    token,
+  );
+}
+
+export async function fetchOverviewMetrics(
+  token: string,
+  entityCode?: string,
+): Promise<OverviewMetricsResponse> {
+  const qs = new URLSearchParams();
+  if (entityCode) qs.set("entity_code", entityCode);
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return requestJson<OverviewMetricsResponse>(`/api/v1/overview/metrics${suffix}`, {}, token);
+}
+
+export async function fetchAuditEvents(
+  token: string,
+  filters: { entity_code?: string; action?: string; limit?: number } = {},
+): Promise<AuditEventItem[]> {
+  const qs = new URLSearchParams();
+  if (filters.entity_code) qs.set("entity_code", filters.entity_code);
+  if (filters.action) qs.set("action", filters.action);
+  qs.set("limit", String(filters.limit ?? 150));
+  return requestJson<AuditEventItem[]>(`/api/v1/audit-events?${qs.toString()}`, {}, token);
+}
+
+export async function fetchAuditBundle(
+  token: string,
+  exceptionId: string,
+): Promise<Record<string, unknown>> {
+  return requestJson<Record<string, unknown>>(
+    `/api/v1/exceptions/${exceptionId}/audit-bundle`,
+    {},
+    token,
+  );
+}
+
+export async function fetchShadowSummary(
+  token: string,
+  entityCode?: string,
+): Promise<ShadowSummaryResponse> {
+  const qs = new URLSearchParams();
+  if (entityCode) qs.set("entity_code", entityCode);
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return requestJson<ShadowSummaryResponse>(`/api/v1/shadow/summary${suffix}`, {}, token);
+}
+
+export async function fetchShadowComparisons(
+  token: string,
+  entityCode?: string,
+): Promise<ShadowComparisonItem[]> {
+  const qs = new URLSearchParams();
+  if (entityCode) qs.set("entity_code", entityCode);
+  qs.set("limit", "100");
+  return requestJson<ShadowComparisonItem[]>(
+    `/api/v1/shadow/comparisons?${qs.toString()}`,
+    {},
+    token,
+  );
+}
+
+export async function updateRolloutMode(
+  token: string,
+  payload: {
+    rollout_mode: "shadow" | "hitl_copilot" | "auto_post";
+    shadow_mode_enabled?: boolean;
+  },
+): Promise<UpdateRolloutModeResponse> {
+  return requestJson<UpdateRolloutModeResponse>(
+    "/api/v1/shadow/rollout-mode",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
     token,
   );
 }
