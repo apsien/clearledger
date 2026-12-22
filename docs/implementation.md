@@ -119,3 +119,13 @@ Chronological record of what each phase shipped, key engineering trade-offs, and
   * Unit + live Postgres/Moto integration tests (`tests/test_langgraph_worker.py`) proving durable HITL checkpointing survives a full worker restart, enforces Controller SoD, posts balanced JEs via `erp-mcp`, and writes verifiable S3 SOX bundles.
 * **Key Trade-Offs:**
   * Kept all LangGraph state fields strictly JSON-serializable (`str`, `dict`, `list`, `bool`) rather than storing ORM or custom Python objects in checkpoints, preventing msgpack/JSON deserialization drift across worker deployments and restarts.
+
+## Phase 5A — Shadow Mode, Fault-Isolated Challenger Runner & Promotion Gate (`feat/5a-shadow-mode`)
+
+* **Shipped:**
+  * Deterministic shadow comparison & promotion gate package (`packages/clearledger_core/src/clearledger_core/shadow/comparator.py`): `ShadowOutcome`, `compare_outcomes`, `persist_shadow_comparison`, and `evaluate_promotion_readiness` enforcing strict `$0.0000` dollar leakage, decision parity, exact GL line matching, and p95 latency/cost delta reporting.
+  * Fault-isolated read-only `ShadowRunner` (`services/worker/src/clearledger_worker/shadow.py`) consuming `clearledger-shadow-fanout`, executing Challenger evaluations with zero ERP writes and zero HITL interrupts, and isolating Challenger failures so live reconciliation is never disrupted; guarded `graph.py` `ingest_context` so shadow runs never overwrite live exception status or thread IDs.
+  * API shadow inspection and Controller rollout-mode promotion endpoints (`services/api/src/clearledger_api/routes/shadow.py`: `GET /api/v1/shadow/comparisons`, `GET /api/v1/shadow/summary`, and Controller/Admin `POST /api/v1/shadow/rollout-mode` blocking `auto_post` promotion with HTTP `409` whenever `dollar_leakage > $0.0000`).
+  * Offline unit tests and live Postgres/Moto SQS fault-isolation + promotion-gate tests (`tests/test_shadow_mode.py`).
+* **Key Trade-Offs:**
+  * Always acknowledge and delete `shadow-fanout` SQS messages even when Challenger raises an isolated fault so experimental workflow errors cannot create queue backlogs or disturb live operations.

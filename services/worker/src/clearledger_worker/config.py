@@ -28,9 +28,11 @@ class WorkerSettings(BaseSettings):
 
     # SQS consumer settings
     worker_sqs_enabled: bool = False
+    worker_shadow_sqs_enabled: bool = False
     worker_poll_wait_seconds: int = 5
     worker_max_messages: int = 5
     graph_version: str = "tier2-langgraph-v1"
+    challenger_graph_version: str = "tier2-langgraph-v1-challenger"
 
     def psycopg_conninfo(self) -> str:
         """Convert SQLAlchemy psycopg URL into a raw libpq URI for psycopg_pool."""
