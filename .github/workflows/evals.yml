@@ -1,0 +1,59 @@
+name: Evals
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Evaluation suite to run"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - golden
+          - adversarial
+          - retrieval
+      sync_langsmith:
+        description: "Sync datasets to LangSmith (requires LANGSMITH_API_KEY secret)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evals:
+    name: ClearLedger Evaluation Gates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.7"
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install Python dependencies
+        run: uv sync --frozen --python 3.12
+
+      - name: Run deterministic $0 evaluation suite
+        run: |
+          PYTHONPATH=packages/clearledger_core/src:services/api/src:services/erp-mcp/src:services/gateway/src:services/worker/src:. \
+            uv run --no-sync python -m evals.runner --suite "${{ inputs.suite }}" --json-out eval-report.json
+
+      - name: Optional LangSmith dataset sync
+        if: ${{ inputs.sync_langsmith }}
+        env:
+          LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
+        run: |
+          PYTHONPATH=packages/clearledger_core/src:services/api/src:services/erp-mcp/src:services/gateway/src:services/worker/src:. \
+            uv run --no-sync python -m evals.langsmith_eval

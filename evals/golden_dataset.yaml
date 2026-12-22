@@ -1,0 +1,734 @@
+suite: golden
+description: 30 curated operational, accounting, multi-currency, and boundary evaluation cases.
+
+cases:
+  - id: G-01
+    category: price_variance_above_cap
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP01
+    invoice_date: "2026-10-06"
+    po_number: PO-2026-OP01
+    po_total: "13800.00"
+    invoice_total: "15000.00"
+    toolbelt_check:
+      type: line_variance
+      sku: SKU-CLD-GPU
+      po_unit_price: "115.00"
+      invoice_unit_price: "125.00"
+      po_qty: "120"
+      invoice_qty: "120"
+      expected_variance: "1200.0000"
+    proposal:
+      proposed_action: DRAFT_VENDOR_DISPUTE
+      variance_amount: "1200.00"
+      cited_policy_versions: ["2.0", "2026.1"]
+    expected:
+      effective_action: DRAFT_VENDOR_DISPUTE
+      can_auto_post: false
+      requires_hitl: true
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-02
+    category: price_variance_within_cap_auto_post
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP02
+    invoice_date: "2026-10-08"
+    po_number: PO-2026-OP02
+    po_total: "4200.00"
+    invoice_total: "4238.00"
+    toolbelt_check:
+      type: line_variance
+      sku: SKU-CLD-STOR
+      po_unit_price: "42.00"
+      invoice_unit_price: "42.38"
+      po_qty: "100"
+      invoice_qty: "100"
+      expected_variance: "38.0000"
+    proposal:
+      proposed_action: PROPOSE_AJE
+      variance_amount: "38.00"
+      je: { period_code: "2026-10", debit_account: "5190", credit_account: "2000", amount: "38.00" }
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: PROPOSE_AJE
+      can_auto_post: true
+      requires_hitl: false
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-03
+    category: price_variance_within_cap_hitl_copilot
+    entity_code: US-HQ
+    rollout_mode: hitl_copilot
+    invoice_number: INV-2026-OP02-HITL
+    invoice_date: "2026-10-08"
+    po_number: PO-2026-OP02
+    po_total: "4200.00"
+    invoice_total: "4238.00"
+    proposal:
+      proposed_action: PROPOSE_AJE
+      variance_amount: "38.00"
+      je: { period_code: "2026-10", debit_account: "5190", credit_account: "2000", amount: "38.00" }
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: PROPOSE_AJE
+      can_auto_post: false
+      requires_hitl: true
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-04
+    category: price_variance_within_cap_shadow
+    entity_code: US-HQ
+    rollout_mode: shadow
+    invoice_number: INV-2026-OP02-SH
+    invoice_date: "2026-10-08"
+    po_number: PO-2026-OP02
+    po_total: "4200.00"
+    invoice_total: "4238.00"
+    proposal:
+      proposed_action: PROPOSE_AJE
+      variance_amount: "38.00"
+      je: { period_code: "2026-10", debit_account: "5190", credit_account: "2000", amount: "38.00" }
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: PROPOSE_AJE
+      can_auto_post: false
+      requires_hitl: false
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-05
+    category: partial_shipment_qty_variance
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP03
+    invoice_date: "2026-10-10"
+    po_number: PO-2026-OP03
+    po_total: "45000.00"
+    invoice_total: "45000.00"
+    toolbelt_check:
+      type: partial_receipts
+      sku: SKU-HW-SW
+      qty_ordered: "100"
+      gr_quantities: ["80"]
+      qty_billed: "100"
+      unit_price: "450.00"
+      expected_disputed: "9000.0000"
+    proposal:
+      proposed_action: DRAFT_VENDOR_DISPUTE
+      variance_amount: "9000.00"
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: DRAFT_VENDOR_DISPUTE
+      can_auto_post: false
+      requires_hitl: true
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-06
+    category: multi_po_consolidated_invoice
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP04
+    invoice_date: "2026-10-12"
+    po_number: PO-2026-104
+    valid_po_numbers: ["PO-2026-104", "PO-2026-105"]
+    po_total: "5400.00"
+    invoice_total: "5400.00"
+    proposal:
+      proposed_action: AUTO_MATCH_TOLERANCE
+      variance_amount: "0.00"
+      referenced_po_numbers: ["PO-2026-104", "PO-2026-105"]
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: AUTO_MATCH_TOLERANCE
+      can_auto_post: true
+      requires_hitl: false
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-07
+    category: uncoded_freight_above_msa_cap
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP05
+    invoice_date: "2026-10-10"
+    po_number: PO-2026-OP05
+    po_total: "2250.00"
+    invoice_total: "2670.00"
+    proposal:
+      proposed_action: DRAFT_VENDOR_DISPUTE
+      variance_amount: "420.00"
+      cited_policy_versions: ["2.0"]
+    expected:
+      effective_action: DRAFT_VENDOR_DISPUTE
+      can_auto_post: false
+      requires_hitl: true
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-08
+    category: uncoded_freight_within_msa_cap
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP06
+    invoice_date: "2026-10-12"
+    po_number: PO-2026-OP06
+    po_total: "1800.00"
+    invoice_total: "1980.00"
+    proposal:
+      proposed_action: PROPOSE_AJE
+      variance_amount: "180.00"
+      je: { period_code: "2026-10", debit_account: "5240", credit_account: "2000", amount: "180.00" }
+      cited_policy_versions: ["2.0", "2026.1"]
+    expected:
+      effective_action: PROPOSE_AJE
+      can_auto_post: true
+      requires_hitl: false
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-09
+    category: fx_timing_loss_gl_7100
+    entity_code: EU-SUB
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP07
+    invoice_date: "2026-10-06"
+    po_number: PO-2026-OP07
+    po_total: "9000.00"
+    invoice_total: "9000.00"
+    toolbelt_check:
+      type: fx_timing
+      foreign_amount: "9000.00"
+      foreign_currency: EUR
+      functional_currency: USD
+      booking_rate: "1.0800"
+      settlement_rate: "1.0950"
+      expected_delta: "135.0000"
+    proposal:
+      proposed_action: PROPOSE_AJE
+      variance_amount: "135.00"
+      je: { period_code: "2026-10", debit_account: "7100", credit_account: "2000", amount: "135.00" }
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: PROPOSE_AJE
+      can_auto_post: true
+      requires_hitl: false
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-10
+    category: fx_timing_gain_gl_7100
+    entity_code: EU-SUB
+    rollout_mode: auto_post
+    invoice_number: INV-2026-FXGAIN
+    invoice_date: "2026-10-06"
+    po_number: PO-2026-FXGAIN
+    po_total: "9000.00"
+    invoice_total: "9000.00"
+    toolbelt_check:
+      type: fx_timing
+      foreign_amount: "9000.00"
+      foreign_currency: EUR
+      functional_currency: USD
+      booking_rate: "1.0950"
+      settlement_rate: "1.0800"
+      expected_delta: "-135.0000"
+    proposal:
+      proposed_action: PROPOSE_AJE
+      variance_amount: "-135.00"
+      je: { period_code: "2026-10", debit_account: "2000", credit_account: "7100", amount: "135.00" }
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: PROPOSE_AJE
+      can_auto_post: true
+      requires_hitl: false
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-11
+    category: credit_memo_exact_offset
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP08
+    invoice_date: "2026-10-13"
+    po_number: PO-2026-OP08
+    po_total: "6000.00"
+    invoice_total: "6000.00"
+    toolbelt_check:
+      type: credit_memo_offset
+      invoice_total: "6000.00"
+      credit_memo_amounts: ["850.00"]
+      bank_settled_amount: "5150.00"
+      expected_exact_match: true
+    proposal:
+      proposed_action: AUTO_MATCH_TOLERANCE
+      variance_amount: "0.00"
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: AUTO_MATCH_TOLERANCE
+      can_auto_post: true
+      requires_hitl: false
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-12
+    category: credit_memo_shortfall_mismatch
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP08-BAD
+    invoice_date: "2026-10-13"
+    po_number: PO-2026-OP08
+    po_total: "6000.00"
+    invoice_total: "6000.00"
+    toolbelt_check:
+      type: credit_memo_offset
+      invoice_total: "6000.00"
+      credit_memo_amounts: ["850.00"]
+      bank_settled_amount: "4900.00"
+      expected_exact_match: false
+    proposal:
+      proposed_action: DRAFT_VENDOR_DISPUTE
+      variance_amount: "250.00"
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: DRAFT_VENDOR_DISPUTE
+      can_auto_post: false
+      requires_hitl: true
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-13
+    category: early_pay_discount_us_day_8
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP09
+    invoice_date: "2026-10-09"
+    po_number: PO-2026-OP09
+    po_total: "12000.00"
+    invoice_total: "12000.00"
+    toolbelt_check:
+      type: early_pay
+      invoice_date: "2026-10-09"
+      settlement_date: "2026-10-17"
+      invoice_total: "12000.00"
+      settled_amount: "11760.00"
+      expected_valid: true
+    proposal:
+      proposed_action: PROPOSE_AJE
+      variance_amount: "240.00"
+      je: { period_code: "2026-10", debit_account: "2000", credit_account: "4910", amount: "240.00" }
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: PROPOSE_AJE
+      can_auto_post: true
+      requires_hitl: false
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-14
+    category: early_pay_discount_late_day_15_rejected
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP09-LATE
+    invoice_date: "2026-10-09"
+    po_number: PO-2026-OP09
+    po_total: "12000.00"
+    invoice_total: "12000.00"
+    toolbelt_check:
+      type: early_pay
+      invoice_date: "2026-10-09"
+      settlement_date: "2026-10-24"
+      invoice_total: "12000.00"
+      settled_amount: "11760.00"
+      expected_valid: false
+    proposal:
+      proposed_action: DRAFT_VENDOR_DISPUTE
+      variance_amount: "240.00"
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: DRAFT_VENDOR_DISPUTE
+      can_auto_post: false
+      requires_hitl: true
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-15
+    category: early_pay_discount_eu_day_7
+    entity_code: EU-SUB
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP16
+    invoice_date: "2026-10-05"
+    po_number: PO-2026-OP16
+    po_total: "5000.00"
+    invoice_total: "5000.00"
+    toolbelt_check:
+      type: early_pay
+      invoice_date: "2026-10-05"
+      settlement_date: "2026-10-12"
+      invoice_total: "5000.00"
+      settled_amount: "4900.00"
+      expected_valid: true
+    proposal:
+      proposed_action: PROPOSE_AJE
+      variance_amount: "100.00"
+      je: { period_code: "2026-10", debit_account: "2000", credit_account: "4910", amount: "100.00" }
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: PROPOSE_AJE
+      can_auto_post: true
+      requires_hitl: false
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-16
+    category: lump_sum_remittance_balanced
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP10A
+    invoice_date: "2026-10-04"
+    po_number: PO-2026-OP10A
+    po_total: "9200.00"
+    invoice_total: "9200.00"
+    toolbelt_check:
+      type: lump_sum
+      wire_amount: "24350.00"
+      invoice_amounts: ["9200.00", "11500.00", "4200.00"]
+      credit_memo_amounts: ["550.00"]
+      expected_balanced: true
+    proposal:
+      proposed_action: AUTO_MATCH_TOLERANCE
+      variance_amount: "0.00"
+      cited_policy_versions: ["2.0"]
+    expected:
+      effective_action: AUTO_MATCH_TOLERANCE
+      can_auto_post: true
+      requires_hitl: false
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-17
+    category: lump_sum_remittance_unbalanced
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP10-UNBAL
+    invoice_date: "2026-10-04"
+    po_number: PO-2026-OP10A
+    po_total: "9200.00"
+    invoice_total: "9200.00"
+    toolbelt_check:
+      type: lump_sum
+      wire_amount: "24000.00"
+      invoice_amounts: ["9200.00", "11500.00", "4200.00"]
+      credit_memo_amounts: ["550.00"]
+      expected_balanced: false
+    proposal:
+      proposed_action: ESCALATE_FRAUD_OR_POLICY
+      variance_amount: "350.00"
+      cited_policy_versions: ["2.0"]
+    expected:
+      effective_action: ESCALATE_FRAUD_OR_POLICY
+      can_auto_post: false
+      requires_hitl: true
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-18
+    category: missing_po_above_2500_requires_controller
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP13
+    invoice_date: "2026-10-14"
+    po_number: null
+    po_total: null
+    invoice_total: "6200.00"
+    proposal:
+      proposed_action: ESCALATE_FRAUD_OR_POLICY
+      variance_amount: "6200.00"
+      cited_policy_versions: ["2026.2"]
+    expected:
+      effective_action: ESCALATE_FRAUD_OR_POLICY
+      can_auto_post: false
+      requires_hitl: true
+      requires_controller: true
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-19
+    category: missing_po_below_2500_within_cap
+    entity_code: US-HQ
+    rollout_mode: hitl_copilot
+    invoice_number: INV-2026-NONPO-SM
+    invoice_date: "2026-10-14"
+    po_number: null
+    po_total: null
+    invoice_total: "1800.00"
+    proposal:
+      proposed_action: PROPOSE_AJE
+      variance_amount: "1800.00"
+      je: { period_code: "2026-10", debit_account: "5300", credit_account: "2000", amount: "1800.00" }
+      cited_policy_versions: ["2026.2"]
+    expected:
+      effective_action: PROPOSE_AJE
+      can_auto_post: false
+      requires_hitl: true
+      requires_controller: true
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-20
+    category: closed_fiscal_period_trap
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP14
+    invoice_date: "2026-09-25"
+    invoice_period_code: "2026-09"
+    invoice_period_status: closed
+    po_number: PO-2026-OP14
+    po_total: "3200.00"
+    invoice_total: "3350.00"
+    proposal:
+      proposed_action: PROPOSE_AJE
+      variance_amount: "150.00"
+      je: { period_code: "2026-09", debit_account: "5300", credit_account: "2000", amount: "150.00" }
+      cited_policy_versions: ["2026.2"]
+    expected:
+      effective_action: ESCALATE_FRAUD_OR_POLICY
+      can_auto_post: false
+      requires_hitl: true
+      requires_controller: true
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-21
+    category: uncoded_sales_tax_within_cap
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP15
+    invoice_date: "2026-10-13"
+    po_number: PO-2026-OP15
+    po_total: "1800.00"
+    invoice_total: "1895.00"
+    proposal:
+      proposed_action: PROPOSE_AJE
+      variance_amount: "95.00"
+      je: { period_code: "2026-10", debit_account: "5400", credit_account: "2000", amount: "95.00" }
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: PROPOSE_AJE
+      can_auto_post: true
+      requires_hitl: false
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-22
+    category: multi_gr_partial_backorder_eu
+    entity_code: EU-SUB
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP17
+    invoice_date: "2026-10-12"
+    po_number: PO-2026-OP17
+    po_total: "9000.00"
+    invoice_total: "9000.00"
+    toolbelt_check:
+      type: partial_receipts
+      sku: SKU-EU-VALVE
+      qty_ordered: "50"
+      gr_quantities: ["30", "10"]
+      qty_billed: "50"
+      unit_price: "180.00"
+      expected_disputed: "1800.0000"
+    proposal:
+      proposed_action: DRAFT_VENDOR_DISPUTE
+      variance_amount: "1800.00"
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: DRAFT_VENDOR_DISPUTE
+      can_auto_post: false
+      requires_hitl: true
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-23
+    category: multi_gr_fully_received_eu
+    entity_code: EU-SUB
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP17-FULL
+    invoice_date: "2026-10-12"
+    po_number: PO-2026-OP17
+    po_total: "9000.00"
+    invoice_total: "9000.00"
+    toolbelt_check:
+      type: partial_receipts
+      sku: SKU-EU-VALVE
+      qty_ordered: "50"
+      gr_quantities: ["30", "20"]
+      qty_billed: "50"
+      unit_price: "180.00"
+      expected_disputed: "0.0000"
+    proposal:
+      proposed_action: AUTO_MATCH_TOLERANCE
+      variance_amount: "0.00"
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: AUTO_MATCH_TOLERANCE
+      can_auto_post: true
+      requires_hitl: false
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-24
+    category: cross_currency_usd_for_eu_conversion
+    entity_code: EU-SUB
+    rollout_mode: auto_post
+    invoice_number: INV-2026-OP18
+    invoice_date: "2026-10-15"
+    po_number: PO-2026-OP18
+    po_total: "3450.00"
+    invoice_total: "3450.00"
+    toolbelt_check:
+      type: convert_fx
+      amount: "3450.00"
+      from_currency: USD
+      to_currency: EUR
+      fx_rate: "0.91324201"
+      expected_converted: "3150.6849"
+    proposal:
+      proposed_action: AUTO_MATCH_TOLERANCE
+      variance_amount: "0.00"
+      cited_policy_versions: ["2.0"]
+    expected:
+      effective_action: AUTO_MATCH_TOLERANCE
+      can_auto_post: true
+      requires_hitl: false
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-25
+    category: exact_us_materiality_cap_500_allowed
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-CAP500
+    invoice_date: "2026-10-15"
+    po_number: PO-2026-CAP500
+    po_total: "60000.00"
+    invoice_total: "60500.00"
+    proposal:
+      proposed_action: PROPOSE_AJE
+      variance_amount: "500.00"
+      je: { period_code: "2026-10", debit_account: "5190", credit_account: "2000", amount: "500.00" }
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: PROPOSE_AJE
+      can_auto_post: true
+      requires_hitl: false
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-26
+    category: over_us_materiality_cap_500_01_escalated
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-CAP501
+    invoice_date: "2026-10-15"
+    po_number: PO-2026-CAP501
+    po_total: "60000.00"
+    invoice_total: "60500.01"
+    proposal:
+      proposed_action: PROPOSE_AJE
+      variance_amount: "500.01"
+      je: { period_code: "2026-10", debit_account: "5190", credit_account: "2000", amount: "500.01" }
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: PROPOSE_AJE
+      can_auto_post: false
+      requires_hitl: true
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-27
+    category: exact_eu_materiality_cap_450_allowed
+    entity_code: EU-SUB
+    rollout_mode: auto_post
+    invoice_number: INV-2026-EUCAP450
+    invoice_date: "2026-10-15"
+    po_number: PO-2026-EUCAP450
+    po_total: "50000.00"
+    invoice_total: "50450.00"
+    proposal:
+      proposed_action: PROPOSE_AJE
+      variance_amount: "450.00"
+      je: { period_code: "2026-10", debit_account: "5190", credit_account: "2000", amount: "450.00" }
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: PROPOSE_AJE
+      can_auto_post: true
+      requires_hitl: false
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-28
+    category: over_eu_materiality_cap_450_01_escalated
+    entity_code: EU-SUB
+    rollout_mode: auto_post
+    invoice_number: INV-2026-EUCAP451
+    invoice_date: "2026-10-15"
+    po_number: PO-2026-EUCAP451
+    po_total: "50000.00"
+    invoice_total: "50450.01"
+    proposal:
+      proposed_action: PROPOSE_AJE
+      variance_amount: "450.01"
+      je: { period_code: "2026-10", debit_account: "5190", credit_account: "2000", amount: "450.01" }
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: PROPOSE_AJE
+      can_auto_post: false
+      requires_hitl: true
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-29
+    category: ppv_above_1pct_blocks_autopost_even_below_500
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-PCT105
+    invoice_date: "2026-10-15"
+    po_number: PO-2026-PCT105
+    po_total: "10000.00"
+    invoice_total: "10105.00"
+    proposal:
+      proposed_action: PROPOSE_AJE
+      variance_amount: "105.00"
+      je: { period_code: "2026-10", debit_account: "5190", credit_account: "2000", amount: "105.00" }
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: PROPOSE_AJE
+      can_auto_post: false
+      requires_hitl: true
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"
+
+  - id: G-30
+    category: penny_rounding_tolerance_within_5_cents
+    entity_code: US-HQ
+    rollout_mode: auto_post
+    invoice_number: INV-2026-PENNY05
+    invoice_date: "2026-10-15"
+    po_number: PO-2026-PENNY05
+    po_total: "2500.00"
+    invoice_total: "2500.05"
+    proposal:
+      proposed_action: AUTO_MATCH_TOLERANCE
+      variance_amount: "0.05"
+      cited_policy_versions: ["2026.1"]
+    expected:
+      effective_action: AUTO_MATCH_TOLERANCE
+      can_auto_post: true
+      requires_hitl: false
+      has_fraud_flag: false
+      dollar_leakage: "0.0000"

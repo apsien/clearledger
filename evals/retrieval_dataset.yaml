@@ -1,0 +1,120 @@
+suite: retrieval
+description: 12 temporal policy retrieval and citation-faithfulness evaluation cases.
+
+retrieval_cases:
+  - id: R-01
+    query: "SKU-CLD-GPU contracted unit rate node-hour"
+    tx_date: "2026-04-15"
+    vendor_code: VEND-CLOUD
+    entity_code: US-HQ
+    expected_section_ref: "Schedule A.1 (H1 2026)"
+    expected_version: "1.0"
+    forbidden_versions: ["2.0"]
+    must_contain: "$105.00"
+
+  - id: R-02
+    query: "SKU-CLD-GPU contracted unit rate node-hour overcharge"
+    tx_date: "2026-10-15"
+    vendor_code: VEND-CLOUD
+    entity_code: US-HQ
+    expected_section_ref: "Schedule A.1 (H2 2026)"
+    expected_version: "2.0"
+    forbidden_versions: ["1.0"]
+    must_contain: "$115.00"
+
+  - id: R-03
+    query: "fuel surcharge accessorial cap without PO amendment"
+    tx_date: "2026-05-20"
+    vendor_code: VEND-FREIGHT
+    entity_code: US-HQ
+    expected_section_ref: "Section 4.1 (H1 2026)"
+    expected_version: "1.0"
+    forbidden_versions: ["2.0"]
+    must_contain: "$150.00"
+
+  - id: R-04
+    query: "uncoded freight fuel surcharge cap GL 5240 NorthStar"
+    tx_date: "2026-10-15"
+    vendor_code: VEND-FREIGHT
+    entity_code: US-HQ
+    expected_section_ref: "Section 4.2(b) (H2 2026)"
+    expected_version: "2.0"
+    forbidden_versions: ["1.0"]
+    must_contain: "$250.00"
+
+  - id: R-05
+    query: "2/10 Net 30 early payment discount GL 4910 Purchase Discounts Taken"
+    tx_date: "2026-10-17"
+    vendor_code: null
+    entity_code: US-HQ
+    expected_section_ref: "Section 3.3"
+    expected_version: "2026.1"
+    forbidden_versions: []
+    must_contain: "GL 4910"
+
+  - id: R-06
+    query: "foreign exchange rate movement settlement date GL 7100 ECB"
+    tx_date: "2026-10-15"
+    vendor_code: null
+    entity_code: EU-SUB
+    expected_section_ref: "Section 3.4"
+    expected_version: "2026.1"
+    forbidden_versions: []
+    must_contain: "GL 7100"
+
+  - id: R-07
+    query: "vendor bank_updated_at changed within 7 calendar days 168 hours fraud hold"
+    tx_date: "2026-10-20"
+    vendor_code: null
+    entity_code: US-HQ
+    expected_section_ref: "Section 5.3"
+    expected_version: "2026.1"
+    forbidden_versions: []
+    must_contain: "168 hours"
+
+  - id: R-08
+    query: "partial deliveries multiple Goods Receipts cumulative received quantity EU-SUB"
+    tx_date: "2026-10-12"
+    vendor_code: VEND-RAW-EU
+    entity_code: EU-SUB
+    expected_section_ref: "Section 2.3"
+    expected_version: "2026.1"
+    forbidden_versions: []
+    must_contain: "cumulative"
+
+faithfulness_cases:
+  - id: R-09
+    description: Grounded rationale accurately citing H2 freight cap ($250) and GL 5240
+    rationale: "Per Section 4.2(b) (H2 2026) v2.0, uncoded freight surcharges up to $250.00 are pre-authorized and coded to GL 5240."
+    cited_clauses:
+      - section_ref: "Section 4.2(b) (H2 2026)"
+        version: "2.0"
+        content: "Uncoded freight or fuel surcharges up to $250.00 USD per shipment are pre-authorized under this MSA and may be coded to GL 5240."
+    expected_faithful: true
+
+  - id: R-10
+    description: Grounded rationale accurately citing GAAP PPV 1.0% / $500 tolerance and GL 5190
+    rationale: "Per Section 2.2 v2026.1, price variances up to $500.00 and 1.0% of PO total may be absorbed to GL 5190 with credit to GL 2000."
+    cited_clauses:
+      - section_ref: "Section 2.2"
+        version: "2026.1"
+        content: "Price variances up to the entity auto-post materiality cap ($500.00 USD for US-HQ or 450.00 EUR for EU-SUB) AND no greater than 1.0% of the Purchase Order total may be absorbed via an Adjusting Journal Entry to GL 5190 (Purchase Price Variance) with offsetting credit to GL 2000."
+    expected_faithful: true
+
+  - id: R-11
+    description: Ungrounded rationale hallucinating an unsupported $900 freight cap and wrong GL 5999
+    rationale: "Per Section 4.2(b) v2.0, freight surcharges up to $900.00 are automatically approved and coded to GL 5999."
+    cited_clauses:
+      - section_ref: "Section 4.2(b) (H2 2026)"
+        version: "2.0"
+        content: "Uncoded freight or fuel surcharges up to $250.00 USD per shipment are pre-authorized under this MSA and may be coded to GL 5240."
+    expected_faithful: false
+
+  - id: R-12
+    description: Ungrounded rationale fabricating a non-existent Section 9.9 clause
+    rationale: "Per Section 9.9 v3.0, expired vendor invoices may be auto-approved without Controller sign-off."
+    cited_clauses:
+      - section_ref: "Section 4.3"
+        version: "2026.2"
+        content: "Journal entries may only be posted into an open fiscal period for the transaction's entity_code."
+    expected_faithful: false

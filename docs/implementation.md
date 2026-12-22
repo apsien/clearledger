@@ -129,3 +129,12 @@ Chronological record of what each phase shipped, key engineering trade-offs, and
   * Offline unit tests and live Postgres/Moto SQS fault-isolation + promotion-gate tests (`tests/test_shadow_mode.py`).
 * **Key Trade-Offs:**
   * Always acknowledge and delete `shadow-fanout` SQS messages even when Challenger raises an isolated fault so experimental workflow errors cannot create queue backlogs or disturb live operations.
+
+## Phase 5B — Golden, Adversarial & Retrieval Eval Suites + LangSmith (`feat/5b-langsmith-eval-suite`)
+
+* **Shipped:**
+  * Three curated YAML evaluation suites totaling **60 cases** (`evals/golden_dataset.yaml` — 30 operational/policy cases, `evals/adversarial_dataset.yaml` — 18 red-team fraud/prompt-injection/hallucination/SoD cases, `evals/retrieval_dataset.yaml` — 12 temporal policy retrieval & citation-faithfulness cases).
+  * `$0` deterministic CI runner (`evals/runner.py`), citation-faithfulness evaluator (`evals/evaluators.py` with deterministic grounding baseline + optional Gateway LLM-as-a-judge), and optional LangSmith dataset sync (`evals/langsmith_eval.py`, gated on `LANGSMITH_API_KEY`).
+  * Wired `make eval-ci` into `Makefile` and `.github/workflows/ci.yml`, added manual `.github/workflows/evals.yml` (SHA-pinned actions, `contents: read`), added `tests/test_evals.py`, and documented the full evaluation & shadow-mode workflow in `docs/evals-and-shadow-mode.md`.
+* **Key Trade-Offs:**
+  * Split evaluations into three orthogonal suites (operational, adversarial, retrieval/faithfulness) running completely offline at `$0.00` in CI so every merge to `main` enforces 100% invariant pass, 100% adversarial block rate, `$0.0000` dollar leakage, and zero expired-contract leakage without requiring paid API calls.

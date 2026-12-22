@@ -23,7 +23,7 @@ docker compose config -q
 * **Triggers:** `push` to `main` and manual `workflow_dispatch`.
 * **Permissions:** Least-privilege `contents: read`; all third-party actions are pinned to immutable commit SHAs.
 * **Jobs (all on `ubuntu-24.04`):**
-  * `python` — `uv sync --frozen`, Ruff (`check` + `format --check`), Mypy (`--strict`), and Pytest.
+  * `python` — `uv sync --frozen`, Ruff (`check` + `format --check`), Mypy (`--strict`), Pytest, and `$0` evaluation gates (`evals.runner`).
   * `web` — `pnpm install --frozen-lockfile`, ESLint, TypeScript (`tsc --noEmit`), and Next.js production build.
   * `docker` — `docker compose config -q` and `docker compose build` across `api`, `erp-mcp`, `gateway`, `worker`, and `web`.
 
@@ -35,6 +35,7 @@ docker compose config -q
 * `services/gateway/` — Single-egress router for LLM, embeddings, reranking, budgets, and failover.
 * `services/worker/` — SQS consumer running LangGraph exception workflows and Shadow Mode comparisons.
 * `apps/web/` — Next.js dashboard for AP clerks, controllers, auditors, and admins.
+* `evals/` — Golden, Adversarial, and Temporal Retrieval evaluation datasets (`$0` CI gates + LangSmith sync).
 * `tests/` — Automated Python test suites.
 
 ## Secrets & Environment Hygiene

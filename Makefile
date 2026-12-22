@@ -6,7 +6,7 @@ WEB_PORT ?= 20300
 
 export PYTHONPATH := packages/clearledger_core/src:services/api/src:services/erp-mcp/src:services/gateway/src:services/worker/src:.
 
-.PHONY: help install up down logs health init-aws migrate migrate-down seed seed-reset seed-chaos index-policies lint format typecheck test web-build check
+.PHONY: help install up down logs health init-aws migrate migrate-down seed seed-reset seed-chaos index-policies eval-ci eval-golden eval-adversarial eval-retrieval eval-langsmith lint format typecheck test web-build check
 
 help: ## Show available ClearLedger commands
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -53,6 +53,21 @@ seed-chaos: ## Inject a chaos/drift burst (SCENARIO=month_end_burst COUNT=50)
 index-policies: ## Generate 1024-dim embeddings for policy_documents chunks in pgvector
 	uv run --no-sync python -m clearledger_core.rag.ingest
 
+eval-ci: ## Run all 60 $0 Golden, Adversarial, and Temporal Retrieval evaluation gates
+	uv run --no-sync python -m evals.runner --suite all
+
+eval-golden: ## Run the 30 operational and policy evaluation cases ($0)
+	uv run --no-sync python -m evals.runner --suite golden
+
+eval-adversarial: ## Run the 18 adversarial and red-team evaluation cases ($0)
+	uv run --no-sync python -m evals.runner --suite adversarial
+
+eval-retrieval: ## Run the 12 temporal retrieval and citation-faithfulness cases ($0)
+	uv run --no-sync python -m evals.runner --suite retrieval
+
+eval-langsmith: ## Sync eval datasets to LangSmith (dry-runs at $0 if LANGSMITH_API_KEY is unset)
+	uv run --no-sync python -m evals.langsmith_eval
+
 lint: ## Run Ruff and ESLint
 	uv run --no-sync ruff check .
 	uv run --no-sync ruff format --check .
@@ -63,7 +78,7 @@ format: ## Format Python code with Ruff
 	uv run --no-sync ruff check --fix .
 
 typecheck: ## Run Mypy (strict) and TypeScript typecheck
-	uv run --no-sync mypy packages services seed tests
+	uv run --no-sync mypy packages services seed evals tests
 	pnpm --dir apps/web typecheck
 
 test: ## Run Python unit test suite
@@ -72,4 +87,4 @@ test: ## Run Python unit test suite
 web-build: ## Run Next.js production build check
 	pnpm --dir apps/web build
 
-check: lint typecheck test web-build ## Run all local quality gates
+check: lint typecheck test eval-ci web-build ## Run all local quality gates
