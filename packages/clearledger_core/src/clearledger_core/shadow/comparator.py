@@ -220,7 +220,8 @@ def evaluate_promotion_readiness(
             latency_p95_delta_ms=0,
             promotion_ready=False,
             blocking_reasons=[
-                f"At least {min_comparisons} shadow comparison(s) required before promotion."
+                f"At least {min_comparisons} parallel comparison(s) required "
+                "before enabling automated posting."
             ],
         )
 
@@ -240,7 +241,7 @@ def evaluate_promotion_readiness(
 
     blocking: list[str] = []
     if total < min_comparisons:
-        blocking.append(f"Insufficient shadow comparisons ({total}/{min_comparisons}).")
+        blocking.append(f"Insufficient parallel comparisons ({total}/{min_comparisons}).")
     if total_leakage > ZERO_MONEY:
         blocking.append(
             f"Dollar leakage gate failed: ${total_leakage:.4f} > $0.0000 (must be zero)."

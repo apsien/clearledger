@@ -255,5 +255,14 @@ def test_live_tier1_reconciliation_api_reconciles_all_good_and_routes_all_bad_to
             )
             assert audits.status_code == 200
             assert len(audits.json()) == 75
+
+            overview = client.get("/api/v1/overview/metrics", headers=auditor_headers)
+            assert overview.status_code == 200
+            ov = overview.json()
+            assert ov["reconciled_invoices"] == 75
+            assert ov["total_exceptions"] == 29
+            assert ov["open_exceptions"] == 29
+            assert ov["active_control_holds"] > 0
+            assert Decimal(ov["blocked_risk_amount"]) > Decimal("0")
     finally:
         engine.dispose()

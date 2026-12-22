@@ -227,6 +227,7 @@ def test_live_langgraph_hitl_survives_worker_restart_posts_je_and_writes_sox_bun
                         worker_api_key="test-worker-key",
                     ),
                     database_url=db_url,
+                    artifact_store=artifact_store,
                     worker_http_client=worker_http,
                     enable_sqs=False,
                 )
@@ -304,12 +305,19 @@ def test_live_langgraph_hitl_survives_worker_restart_posts_je_and_writes_sox_bun
                         assert final_audit is not None
                         assert final_audit.s3_bundle_key == res_op02["s3_bundle_key"]
 
-                    # Verify immutable JSON SOX Audit Bundle exists in Moto S3 and matches hash
+                    # Verify immutable JSON SOX Audit Bundle via S3 AND API download endpoint
                     raw_bundle = artifact_store.get_bytes(res_op02["s3_bundle_key"])
                     parsed_bundle = json.loads(raw_bundle.decode("utf-8"))
                     assert parsed_bundle["evidence_hash"] == res_op02["evidence_hash"]
                     assert parsed_bundle["posted_je_id"] == res_op02["posted_je_id"]
                     assert parsed_bundle["approver"] == "priya.controller"
+
+                    dl_resp = await api_http.get(
+                        f"/api/v1/exceptions/{op02_id}/audit-bundle",
+                        headers={"Authorization": f"Bearer {auditor_tok}"},
+                    )
+                    assert dl_resp.status_code == 200
+                    assert dl_resp.json()["evidence_hash"] == res_op02["evidence_hash"]
 
                     # Controller rejects ADV-05 prompt-injection trap -> rejected, NO JE posted
                     r_rej = await api_http.post(

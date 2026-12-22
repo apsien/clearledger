@@ -5,7 +5,15 @@ import type { ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import { formatRoleLabel } from "@/lib/format";
 
-export type WorkspaceTab = "queue" | "journals";
+export type WorkspaceTab = "overview" | "queue" | "journals" | "audit" | "rollout";
+
+const NAV_TABS: Array<{ id: WorkspaceTab; label: string }> = [
+  { id: "overview", label: "Executive Overview" },
+  { id: "queue", label: "Exception Review Queue" },
+  { id: "journals", label: "Journal Entries" },
+  { id: "audit", label: "Audit & Evidence" },
+  { id: "rollout", label: "Parallel Rollout" },
+];
 
 interface AppShellProps {
   entityCode: string;
@@ -30,46 +38,29 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-900/90">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3.5">
-          <div className="flex items-center gap-6">
-            <div>
-              <span className="text-sm font-bold tracking-wide text-emerald-400">ClearLedger</span>
-              <p className="text-[11px] text-slate-400">Financial Reconciliation &amp; Controls</p>
+      <header className="border-b border-slate-800 bg-slate-900/95 shadow-sm">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-base font-bold text-emerald-300">
+              CL
             </div>
-            <nav className="flex items-center gap-1" aria-label="Workspace navigation">
-              <button
-                type="button"
-                onClick={() => onTabChange("queue")}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                  activeTab === "queue"
-                    ? "bg-slate-800 text-white"
-                    : "text-slate-400 hover:bg-slate-800/50 hover:text-slate-200"
-                }`}
-              >
-                Exception Review Queue
-              </button>
-              <button
-                type="button"
-                onClick={() => onTabChange("journals")}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                  activeTab === "journals"
-                    ? "bg-slate-800 text-white"
-                    : "text-slate-400 hover:bg-slate-800/50 hover:text-slate-200"
-                }`}
-              >
-                Journal Entries
-              </button>
-            </nav>
+            <div>
+              <span className="text-xl font-bold tracking-tight text-white">
+                Clear<span className="text-emerald-400">Ledger</span>
+              </span>
+              <p className="text-xs font-medium text-slate-300">
+                Financial Reconciliation &amp; Controls
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-xs text-slate-400">
+            <label className="flex items-center gap-2 text-xs text-slate-300">
               <span>Legal Entity</span>
               <select
                 value={entityCode}
                 onChange={(e) => onEntityChange(e.target.value)}
-                className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-medium text-slate-100 focus:border-emerald-500 focus:outline-none"
+                className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-100 focus:border-emerald-500 focus:outline-none"
               >
                 <option value="">All Entities</option>
                 <option value="US-HQ">US-HQ (USD)</option>
@@ -78,7 +69,7 @@ export function AppShell({
             </label>
 
             {demoModeAvailable && quickPersonas.length > 0 && (
-              <label className="flex items-center gap-2 text-xs text-slate-400">
+              <label className="flex items-center gap-2 text-xs text-slate-300">
                 <span>Switch Role</span>
                 <select
                   value={user.username}
@@ -87,7 +78,7 @@ export function AppShell({
                       void quickSignIn(e.target.value);
                     }
                   }}
-                  className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-medium text-slate-100 focus:border-emerald-500 focus:outline-none"
+                  className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-100 focus:border-emerald-500 focus:outline-none"
                 >
                   {quickPersonas.map((p) => (
                     <option key={p.username} value={p.username}>
@@ -98,7 +89,7 @@ export function AppShell({
               </label>
             )}
 
-            <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-slate-950/70 px-3 py-1">
+            <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-slate-950/70 px-3 py-1.5">
               <div className="text-right">
                 <div className="text-xs font-medium text-white">{user.display_name}</div>
                 <div className="text-[11px] text-emerald-400">{formatRoleLabel(primaryRole)}</div>
@@ -106,12 +97,38 @@ export function AppShell({
               <button
                 type="button"
                 onClick={signOut}
-                className="ml-2 rounded border border-slate-700 px-2 py-1 text-[11px] text-slate-300 transition hover:border-slate-500 hover:text-white"
+                className="ml-2 rounded border border-slate-700 px-2.5 py-1 text-[11px] text-slate-200 transition hover:border-slate-500 hover:text-white"
               >
                 Sign Out
               </button>
             </div>
           </div>
+        </div>
+
+        <div className="border-t border-slate-800/80 bg-slate-950/50">
+          <nav
+            className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-6"
+            aria-label="Workspace navigation"
+          >
+            {NAV_TABS.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => onTabChange(tab.id)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`border-b-2 px-4 py-3 text-sm font-semibold transition ${
+                    isActive
+                      ? "border-emerald-400 bg-emerald-500/10 text-white"
+                      : "border-transparent text-slate-300 hover:border-slate-600 hover:bg-slate-800/50 hover:text-white"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
         </div>
       </header>
 

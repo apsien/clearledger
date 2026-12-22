@@ -198,3 +198,85 @@ export interface JournalEntryItem {
   created_at: string;
   lines: JournalEntryLineItem[];
 }
+
+export interface ReconciliationRunItem {
+  run_id: string;
+  entity_code: string;
+  run_mode: string;
+  graph_version: string;
+  status: string;
+  started_at: string;
+  completed_at: string | null;
+  stats_json: Record<string, unknown>;
+}
+
+export interface OverviewMetricsResponse {
+  entity_code: string | null;
+  total_invoices: number;
+  reconciled_invoices: number;
+  unmatched_invoices: number;
+  exception_invoices: number;
+  disputed_invoices: number;
+  paid_invoices: number;
+  straight_through_rate: number;
+  total_exceptions: number;
+  open_exceptions: number;
+  active_control_holds: number;
+  exceptions_by_status: Record<string, number>;
+  exceptions_by_type: Record<string, number>;
+  total_variance_amount: string;
+  blocked_risk_amount: string;
+  posted_journal_entries: number;
+  total_audit_events: number;
+  total_processing_cost_usd: string;
+  estimated_manual_hours_saved: number;
+  current_rollout_mode: string;
+  shadow_mode_enabled: boolean;
+  recent_runs: ReconciliationRunItem[];
+}
+
+export interface ShadowComparisonItem {
+  comparison_id: string;
+  exception_id: string;
+  champion_version: string;
+  challenger_version: string;
+  champion_decision: string;
+  challenger_decision: string;
+  decision_match: boolean;
+  gl_exact_match: boolean;
+  dollar_leakage: string;
+  champion_cost_usd: string;
+  challenger_cost_usd: string;
+  champion_latency_ms: number;
+  challenger_latency_ms: number;
+  details_json: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface PromotionReadinessReport {
+  total_comparisons: number;
+  decision_parity_rate: number;
+  gl_exact_match_rate: number;
+  total_dollar_leakage: string;
+  total_champion_cost_usd: string;
+  total_challenger_cost_usd: string;
+  cost_delta_usd: string;
+  champion_p95_latency_ms: number;
+  challenger_p95_latency_ms: number;
+  latency_p95_delta_ms: number;
+  promotion_ready: boolean;
+  blocking_reasons: string[];
+}
+
+export interface ShadowSummaryResponse {
+  current_rollout_mode: string;
+  shadow_mode_enabled: boolean;
+  readiness: PromotionReadinessReport;
+}
+
+export interface UpdateRolloutModeResponse {
+  rollout_mode: string;
+  shadow_mode_enabled: boolean;
+  updated_by: string;
+  readiness: PromotionReadinessReport;
+}

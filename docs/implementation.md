@@ -147,3 +147,12 @@ Chronological record of what each phase shipped, key engineering trade-offs, and
   * Built plain-language finance workspace components (`apps/web/src/components/{SignInView,AppShell,ExceptionQueue,ExceptionDetail,JournalEntriesView}.tsx`): legal entity filter (`US-HQ` / `EU-SUB`), one-click reconciliation batch trigger, split-pane Exception Review Queue, balanced Adjusting Journal Entry debit/credit preview, vendor dispute preview, policy & contract citation cards, Segregation of Duties approval/reject/escalate panel, and posted Journal Entries ledger view.
 * **Key Trade-Offs:**
   * Kept the web dashboard zero-extra-dependency (Next.js 16 + React 19 + Tailwind CSS 4) and strictly plain finance/domain terminology throughout all user-facing headings, labels, and empty states.
+
+## Phase 6B — Executive Overview, Audit & Evidence Viewer, and Parallel Rollout UI (`feat/6b-audit-shadow-cfo-views`)
+
+* **Shipped:**
+  * Added `GET /api/v1/overview/metrics` (live straight-through match rate, blocked high-risk exposure, variance breakdown, posted journal entries, estimated analyst hours saved, and run history) and `GET /api/v1/exceptions/{exception_id}/audit-bundle` (direct JSON SOX audit archive download from S3/Moto) to `services/api/src/clearledger_api/routes/reconciliation.py`.
+  * Added three new plain-language dashboard tabs (`apps/web/src/components/{ExecutiveOverviewView,AuditTrailView,ParallelRolloutView}.tsx`) wired into `AppShell.tsx` and `page.tsx`, plus 1-click JSON audit bundle downloads in both `AuditTrailView` and `ExceptionDetail`.
+  * Extended `tests/test_tier1_matcher.py` and `tests/test_langgraph_worker.py` to cover `/api/v1/overview/metrics` and `/api/v1/exceptions/{id}/audit-bundle`.
+* **Key Trade-Offs:**
+  * Served archived SOX audit bundles directly through authenticated API proxy endpoints (`GET /api/v1/exceptions/{id}/audit-bundle`) rather than exposing pre-signed S3 URLs to browsers, keeping S3 buckets strictly private behind the VPC endpoint and enforcing uniform JWT auth.

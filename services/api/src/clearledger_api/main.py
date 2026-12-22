@@ -16,7 +16,7 @@ from clearledger_api.routes.policies import policies_router
 from clearledger_api.routes.reconciliation import reconciliation_router
 from clearledger_api.routes.shadow import shadow_router
 from clearledger_core.auth import AuthSettings, DemoIdP, JwtVerifier
-from clearledger_core.aws import AwsSettings
+from clearledger_core.aws import ArtifactStore, AwsSettings
 from clearledger_core.config import ServiceSettings
 from clearledger_core.gateway_client import GatewayClient
 from clearledger_core.health import create_service_app
@@ -47,6 +47,7 @@ def create_api_app(
     jwks_provider: Callable[[], dict[str, Any]] | None = None,
     database_url: str | None = None,
     aws_settings: AwsSettings | None = None,
+    artifact_store: ArtifactStore | None = None,
     sqs_publisher: SqsPublisher | None = None,
     gateway_client: GatewayClient | None = None,
     worker_http_client: httpx.AsyncClient | None = None,
@@ -99,6 +100,9 @@ def create_api_app(
     app.state.session_factory = None
     app.state.default_rollout_mode = runtime_cfg.rollout_mode
     app.state.shadow_mode_enabled = runtime_cfg.shadow_mode_enabled
+    app.state.artifact_store = (
+        artifact_store if artifact_store is not None else ArtifactStore(aws_settings)
+    )
     app.state.sqs_publisher = (
         sqs_publisher
         if sqs_publisher is not None

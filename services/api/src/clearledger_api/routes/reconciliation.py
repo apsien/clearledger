@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
@@ -9,8 +10,9 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from clearledger_api.deps import get_current_user, get_db_session, require_roles_dep
@@ -19,9 +21,11 @@ from clearledger_core.auth import (
     PermissionDeniedError,
     assert_can_approve_exception,
 )
+from clearledger_core.aws import ArtifactStore
 from clearledger_core.db import (
     AuditEvent,
     Entity,
+    Invoice,
     JournalEntry,
     ReconciliationException,
     ReconciliationRun,
@@ -524,4 +528,211 @@ async def submit_exception_decision(
         s3_bundle_key=data.get("s3_bundle_key"),
         evidence_hash=data.get("evidence_hash"),
         decided_by=user.username,
+    )
+
+
+_HIGH_RISK_EXCEPTION_TYPES = frozenset(
+    {
+        "duplicate_invoice",
+        "split_invoice_structuring",
+        "suspicious_bank_change",
+        "suspended_vendor",
+        "inactive_gl_account",
+        "closed_fiscal_period",
+    }
+)
+
+
+class OverviewMetricsResponse(BaseModel):
+    """Executive reconciliation, control effectiveness, and operating cost metrics."""
+
+    entity_code: str | None
+    total_invoices: int
+    reconciled_invoices: int
+    unmatched_invoices: int
+    exception_invoices: int
+    disputed_invoices: int
+    paid_invoices: int
+    straight_through_rate: float
+    total_exceptions: int
+    open_exceptions: int
+    active_control_holds: int
+    exceptions_by_status: dict[str, int]
+    exceptions_by_type: dict[str, int]
+    total_variance_amount: str
+    blocked_risk_amount: str
+    posted_journal_entries: int
+    total_audit_events: int
+    total_processing_cost_usd: str
+    estimated_manual_hours_saved: float
+    current_rollout_mode: str
+    shadow_mode_enabled: bool
+    recent_runs: list[ReconciliationRunItem]
+
+
+@reconciliation_router.get("/exceptions/{exception_id}/audit-bundle")
+def download_audit_bundle(
+    exception_id: UUID,
+    request: Request,
+    _user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> JSONResponse:
+    """Download the archived JSON audit bundle for a finalized exception."""
+    exc = session.get(ReconciliationException, exception_id)
+    if exc is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Exception not found: {exception_id}",
+        )
+
+    s3_key: str | None = None
+    if isinstance(exc.resolution_json, dict) and exc.resolution_json.get("s3_bundle_key"):
+        s3_key = str(exc.resolution_json["s3_bundle_key"])
+    if not s3_key:
+        ev = session.scalar(
+            select(AuditEvent)
+            .where(
+                AuditEvent.exception_id == exception_id,
+                AuditEvent.s3_bundle_key.is_not(None),
+            )
+            .order_by(AuditEvent.created_at.desc())
+        )
+        if ev is not None:
+            s3_key = ev.s3_bundle_key
+
+    if not s3_key:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Audit archive bundle is generated once the exception review is finalized.",
+        )
+
+    store: ArtifactStore = request.app.state.artifact_store
+    try:
+        raw = store.get_bytes(s3_key)
+        parsed: dict[str, Any] = json.loads(raw.decode("utf-8"))
+    except Exception as exc_err:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Unable to read audit bundle '{s3_key}': {exc_err}",
+        ) from exc_err
+
+    return JSONResponse(
+        content=parsed,
+        headers={"Content-Disposition": f'attachment; filename="audit-bundle-{exception_id}.json"'},
+    )
+
+
+@reconciliation_router.get("/overview/metrics", response_model=OverviewMetricsResponse)
+def get_overview_metrics(
+    request: Request,
+    _user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    session: Annotated[Session, Depends(get_db_session)],
+    entity_code: str | None = None,
+) -> OverviewMetricsResponse:
+    """Return executive reconciliation KPIs, prevented risk totals, and run history."""
+    inv_stmt = select(Invoice.status, func.count(Invoice.invoice_id)).group_by(Invoice.status)
+    if entity_code is not None:
+        inv_stmt = inv_stmt.where(Invoice.entity_code == entity_code)
+    inv_counts = {str(st): int(cnt) for st, cnt in session.execute(inv_stmt).all()}
+
+    reconciled_inv = inv_counts.get("reconciled", 0)
+    unmatched_inv = inv_counts.get("unmatched", 0)
+    exception_inv = inv_counts.get("exception", 0)
+    disputed_inv = inv_counts.get("disputed", 0)
+    paid_inv = inv_counts.get("paid", 0)
+    total_inv = sum(inv_counts.values())
+
+    processed_inv = reconciled_inv + exception_inv + disputed_inv
+    stp_rate = round(reconciled_inv / processed_inv, 4) if processed_inv > 0 else 0.0
+
+    exc_stmt = select(ReconciliationException)
+    if entity_code is not None:
+        exc_stmt = exc_stmt.where(ReconciliationException.entity_code == entity_code)
+    exc_rows = list(session.scalars(exc_stmt).all())
+
+    by_status: dict[str, int] = {}
+    by_type: dict[str, int] = {}
+    total_var = Decimal("0.0000")
+    blocked_risk = Decimal("0.0000")
+    total_cost = Decimal("0.000000")
+    resolved_excs = 0
+    open_excs = 0
+    active_holds = 0
+
+    for row in exc_rows:
+        by_status[row.status] = by_status.get(row.status, 0) + 1
+        by_type[row.exception_type] = by_type.get(row.exception_type, 0) + 1
+        abs_var = abs(row.variance_amount)
+        total_var += abs_var
+        is_closed = row.status in {"resolved", "disputed", "rejected"}
+        if is_closed:
+            resolved_excs += 1
+        else:
+            open_excs += 1
+
+        res_json = row.resolution_json or {}
+        verdict = res_json.get("control_verdict", {})
+        has_fraud = isinstance(verdict, dict) and bool(verdict.get("has_fraud_flag", False))
+        is_high_risk = row.exception_type in _HIGH_RISK_EXCEPTION_TYPES or has_fraud
+        if is_high_risk:
+            blocked_risk += abs_var
+            if not is_closed:
+                active_holds += 1
+
+        llm_usage = res_json.get("llm_usage", {})
+        if isinstance(llm_usage, dict) and llm_usage.get("estimated_cost_usd"):
+            total_cost += Decimal(str(llm_usage["estimated_cost_usd"]))
+
+    je_stmt = select(func.count(JournalEntry.je_id)).where(JournalEntry.status == "posted")
+    if entity_code is not None:
+        je_stmt = je_stmt.where(JournalEntry.entity_code == entity_code)
+    posted_jes = int(session.scalar(je_stmt) or 0)
+
+    audit_stmt = select(func.count(AuditEvent.event_id))
+    if entity_code is not None:
+        audit_stmt = audit_stmt.where(AuditEvent.entity_code == entity_code)
+    total_audits = int(session.scalar(audit_stmt) or 0)
+
+    runs_stmt = select(ReconciliationRun).order_by(ReconciliationRun.started_at.desc()).limit(10)
+    if entity_code is not None:
+        runs_stmt = runs_stmt.where(ReconciliationRun.entity_code == entity_code)
+    runs_rows = list(session.scalars(runs_stmt).all())
+
+    hours_saved = round(reconciled_inv * 0.15 + resolved_excs * 0.5, 1)
+
+    return OverviewMetricsResponse(
+        entity_code=entity_code,
+        total_invoices=total_inv,
+        reconciled_invoices=reconciled_inv,
+        unmatched_invoices=unmatched_inv,
+        exception_invoices=exception_inv,
+        disputed_invoices=disputed_inv,
+        paid_invoices=paid_inv,
+        straight_through_rate=stp_rate,
+        total_exceptions=len(exc_rows),
+        open_exceptions=open_excs,
+        active_control_holds=active_holds,
+        exceptions_by_status=by_status,
+        exceptions_by_type=by_type,
+        total_variance_amount=f"{total_var:.4f}",
+        blocked_risk_amount=f"{blocked_risk:.4f}",
+        posted_journal_entries=posted_jes,
+        total_audit_events=total_audits,
+        total_processing_cost_usd=f"{total_cost:.6f}",
+        estimated_manual_hours_saved=hours_saved,
+        current_rollout_mode=str(request.app.state.default_rollout_mode),
+        shadow_mode_enabled=bool(request.app.state.shadow_mode_enabled),
+        recent_runs=[
+            ReconciliationRunItem(
+                run_id=r.run_id,
+                entity_code=r.entity_code,
+                run_mode=r.run_mode,
+                graph_version=r.graph_version,
+                status=r.status,
+                started_at=r.started_at,
+                completed_at=r.completed_at,
+                stats_json=r.stats_json,
+            )
+            for r in runs_rows
+        ],
     )

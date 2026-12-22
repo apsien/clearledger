@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { ApiError, submitExceptionDecision } from "@/lib/api";
+import { ApiError, fetchAuditBundle, submitExceptionDecision } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
   formatActionLabel,
@@ -74,6 +74,25 @@ export function ExceptionDetail({ detail, onDecisionCompleted }: ExceptionDetail
       });
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleDownloadBundle() {
+    if (!token) return;
+    try {
+      const data = await fetchAuditBundle(token, exc.exception_id);
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `audit-bundle-${exc.exception_id}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setFeedback({
+        kind: "error",
+        text: err instanceof ApiError ? err.detail : "Unable to download audit bundle.",
+      });
     }
   }
 
@@ -283,20 +302,28 @@ export function ExceptionDetail({ detail, onDecisionCompleted }: ExceptionDetail
         )}
 
         {exc.status !== "pending_approval" ? (
-          <div className="mt-2 text-xs text-slate-300">
+          <div className="mt-2 space-y-2 text-xs text-slate-300">
             {res.human_decision ? (
               <p>
                 Reviewed by <strong className="text-white">{res.human_decision.approver}</strong> (
                 {res.human_decision.approver_role}) — Decision:{" "}
                 <strong className="text-white">{res.human_decision.decision}</strong>
                 {res.posted_je_id ? ` · Posted JE: ${res.posted_je_id}` : ""}
-                {res.s3_bundle_key ? ` · Audit Archive: ${res.s3_bundle_key}` : ""}
               </p>
             ) : (
               <p>
                 Current status is <strong>{formatStatusLabel(exc.status)}</strong>. Approval
                 controls activate once an item is awaiting review.
               </p>
+            )}
+            {res.s3_bundle_key && (
+              <button
+                type="button"
+                onClick={() => void handleDownloadBundle()}
+                className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
+              >
+                Download Audit Bundle (.json)
+              </button>
             )}
           </div>
         ) : isReadOnly ? (

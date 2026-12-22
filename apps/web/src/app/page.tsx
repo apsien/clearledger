@@ -3,8 +3,11 @@
 import { useState } from "react";
 
 import { AppShell, type WorkspaceTab } from "@/components/AppShell";
+import { AuditTrailView } from "@/components/AuditTrailView";
 import { ExceptionQueue } from "@/components/ExceptionQueue";
+import { ExecutiveOverviewView } from "@/components/ExecutiveOverviewView";
 import { JournalEntriesView } from "@/components/JournalEntriesView";
+import { ParallelRolloutView } from "@/components/ParallelRolloutView";
 import { SignInView } from "@/components/SignInView";
 import { useAuth } from "@/lib/auth";
 
@@ -32,11 +35,11 @@ export default function HomePage() {
       activeTab={activeTab}
       onTabChange={setActiveTab}
     >
-      {activeTab === "queue" ? (
-        <ExceptionQueue entityCode={entityCode} />
-      ) : (
-        <JournalEntriesView entityCode={entityCode} />
-      )}
+      {activeTab === "overview" && <ExecutiveOverviewView entityCode={entityCode} />}
+      {activeTab === "queue" && <ExceptionQueue entityCode={entityCode} />}
+      {activeTab === "journals" && <JournalEntriesView entityCode={entityCode} />}
+      {activeTab === "audit" && <AuditTrailView entityCode={entityCode} />}
+      {activeTab === "rollout" && <ParallelRolloutView entityCode={entityCode} />}
     </AppShell>
   );
 }
