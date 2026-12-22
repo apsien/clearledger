@@ -48,6 +48,7 @@ src = [
     "services/gateway/src",
     "services/worker/src",
     "seed",
+    "evals",
     "tests",
 ]
 

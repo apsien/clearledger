@@ -38,10 +38,13 @@ jobs:
           uv run --no-sync ruff format --check .
 
       - name: Typecheck (Mypy strict)
-        run: uv run --no-sync mypy packages services seed tests
+        run: uv run --no-sync mypy packages services seed evals tests
 
       - name: Run unit tests (Pytest)
         run: uv run --no-sync pytest -v
+
+      - name: Run $0 evaluation gates (Golden + Adversarial + Retrieval)
+        run: PYTHONPATH=packages/clearledger_core/src:services/api/src:services/erp-mcp/src:services/gateway/src:services/worker/src:. uv run --no-sync python -m evals.runner --suite all
 
   web:
     name: Web Lint, Typecheck & Build

@@ -40,6 +40,7 @@ make down
 * [Architecture Overview](docs/architecture.md)
 * [Core Flows & Sequence Diagrams](docs/flows.md)
 * [Data Model & Synthetic Seeding](docs/data-model-and-seeding.md)
+* [Evaluation Gates & Shadow-Mode Rollout](docs/evals-and-shadow-mode.md)
 * [Building & Running Locally](docs/building-running.md)
 * [Repository Workflow & CI](docs/repo.md)
 * [Implementation Log](docs/implementation.md)
