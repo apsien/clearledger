@@ -32,6 +32,7 @@ from clearledger_core.db import (
 )
 from clearledger_core.reconciliation import Tier1Matcher
 from clearledger_core.sqs import SqsPublisher
+from clearledger_core.telemetry import get_metrics
 
 reconciliation_router = APIRouter(prefix="/api/v1", tags=["reconciliation"])
 
@@ -229,6 +230,11 @@ def trigger_reconciliation_run(
             rollout_mode=rollout_mode,
             sqs_publisher=sqs_publisher,
             shadow_enabled=shadow_enabled,
+        )
+        get_metrics().record_reconciliation_run(
+            entity_code=res.entity_code,
+            reconciled_count=res.reconciled_count,
+            exceptions_count=res.exceptions_created + res.lump_sum_exceptions_created,
         )
         summaries.append(
             Tier1RunSummaryResponse(
@@ -518,6 +524,10 @@ async def submit_exception_decision(
         raise HTTPException(status_code=resp.status_code, detail=resp.text)
 
     data: dict[str, Any] = resp.json()
+    get_metrics().record_exception_decision(
+        decision=body.decision,
+        approver_role=approver_role,
+    )
     return ExceptionDecisionResponse(
         exception_id=str(data["exception_id"]),
         thread_id=str(data["thread_id"]),

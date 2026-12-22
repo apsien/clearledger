@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from clearledger_core import __version__
 from clearledger_core.config import ServiceSettings
+from clearledger_core.telemetry import configure_telemetry
 
 
 class HealthResponse(BaseModel):
@@ -30,6 +31,7 @@ def create_service_app(
     """Build a FastAPI application with a consistent /healthz endpoint."""
     cfg = settings or ServiceSettings()
     app = FastAPI(title=title, version=__version__, lifespan=lifespan)
+    configure_telemetry(service_name, app=app)
 
     @app.get("/healthz", response_model=HealthResponse, tags=["health"])
     def healthz() -> HealthResponse:

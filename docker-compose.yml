@@ -50,6 +50,8 @@ services:
     environment:
       CLEARLEDGER_ENV: ${CLEARLEDGER_ENV:-local}
       CLEARLEDGER_GIT_SHA: ${CLEARLEDGER_GIT_SHA:-dev}
+      OTEL_ENABLED: ${OTEL_ENABLED:-true}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-clearledger}:${POSTGRES_PASSWORD:-clearledger_local_dev}@postgres:5432/${POSTGRES_DB:-clearledger}
       AWS_ENDPOINT_URL: http://aws-mock:5000
       AWS_REGION: ${AWS_REGION:-us-east-2}
@@ -94,6 +96,8 @@ services:
     environment:
       CLEARLEDGER_ENV: ${CLEARLEDGER_ENV:-local}
       CLEARLEDGER_GIT_SHA: ${CLEARLEDGER_GIT_SHA:-dev}
+      OTEL_ENABLED: ${OTEL_ENABLED:-true}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-clearledger}:${POSTGRES_PASSWORD:-clearledger_local_dev}@postgres:5432/${POSTGRES_DB:-clearledger}
       AWS_ENDPOINT_URL: http://aws-mock:5000
       AWS_REGION: ${AWS_REGION:-us-east-2}
@@ -120,6 +124,8 @@ services:
     environment:
       CLEARLEDGER_ENV: ${CLEARLEDGER_ENV:-local}
       CLEARLEDGER_GIT_SHA: ${CLEARLEDGER_GIT_SHA:-dev}
+      OTEL_ENABLED: ${OTEL_ENABLED:-true}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       REDIS_URL: redis://redis:6379/0
       GATEWAY_API_KEY: ${GATEWAY_API_KEY:-clearledger-local-gateway-key}
       GATEWAY_CHAT_PROVIDER: ${GATEWAY_CHAT_PROVIDER:-stub}
@@ -154,6 +160,8 @@ services:
     environment:
       CLEARLEDGER_ENV: ${CLEARLEDGER_ENV:-local}
       CLEARLEDGER_GIT_SHA: ${CLEARLEDGER_GIT_SHA:-dev}
+      OTEL_ENABLED: ${OTEL_ENABLED:-true}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-clearledger}:${POSTGRES_PASSWORD:-clearledger_local_dev}@postgres:5432/${POSTGRES_DB:-clearledger}
       AWS_ENDPOINT_URL: http://aws-mock:5000
       AWS_REGION: ${AWS_REGION:-us-east-2}
@@ -193,6 +201,89 @@ services:
       api:
         condition: service_started
 
+  otel-collector:
+    profiles: ["observability"]
+    image: otel/opentelemetry-collector-contrib:0.165.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./infra/observability/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "${OTEL_HTTP_PORT:-20431}:4318"
+      - "${OTEL_PROM_PORT:-20889}:8889"
+    depends_on:
+      - tempo
+      - loki
+
+  tempo:
+    profiles: ["observability"]
+    image: grafana/tempo:2.10.1
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - ./infra/observability/tempo-config.yaml:/etc/tempo/tempo.yaml:ro
+      - clearledger_tempodata:/var/tempo
+    ports:
+      - "${TEMPO_PORT:-20320}:3200"
+
+  loki:
+    profiles: ["observability"]
+    image: grafana/loki:3.7.1
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    volumes:
+      - ./infra/observability/loki-config.yaml:/etc/loki/local-config.yaml:ro
+      - clearledger_lokidata:/loki
+    ports:
+      - "${LOKI_PORT:-20310}:3100"
+
+  prometheus:
+    profiles: ["observability"]
+    image: prom/prometheus:v3.16.0
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+    volumes:
+      - ./infra/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/observability/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - clearledger_promdata:/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-20909}:9090"
+    depends_on:
+      - otel-collector
+      - alertmanager
+
+  alertmanager:
+    profiles: ["observability"]
+    image: prom/alertmanager:v0.35.0
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+    volumes:
+      - ./infra/observability/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - "${ALERTMANAGER_PORT:-20903}:9093"
+
+  grafana:
+    profiles: ["observability"]
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-clearledger_local_grafana}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/clearledger-operations-slos.json
+    volumes:
+      - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - clearledger_grafanadata:/var/lib/grafana
+    ports:
+      - "${GRAFANA_PORT:-20301}:3000"
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+
 volumes:
   clearledger_pgdata:
   clearledger_redisdata:
+  clearledger_promdata:
+  clearledger_lokidata:
+  clearledger_tempodata:
+  clearledger_grafanadata:

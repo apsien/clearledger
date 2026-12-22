@@ -1,0 +1,52 @@
+groups:
+  - name: clearledger_controls_and_slos
+    rules:
+      - alert: ClearLedgerDollarLeakageDetected
+        expr: increase(clearledger_shadow_dollar_leakage_usd_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          domain: financial_controls
+        annotations:
+          summary: "Parallel evaluation detected non-zero dollar leakage"
+          description: "Dollar leakage exceeded $0.00 in the last 5 minutes. Promotion to automated posting must stay blocked."
+
+      - alert: ClearLedgerSqsDlqNonEmpty
+        expr: max by (queue) (clearledger_sqs_queue_depth{queue=~".*-dlq"}) > 0
+        for: 1m
+        labels:
+          severity: critical
+          domain: queue_operations
+        annotations:
+          summary: "ClearLedger dead-letter queue has unprocessed messages"
+          description: "Queue {{ $labels.queue }} currently has {{ $value }} message(s) awaiting inspection."
+
+      - alert: ClearLedgerLlmFailoverActive
+        expr: increase(clearledger_gateway_requests_total{failover="true"}[10m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+          domain: llm_gateway
+        annotations:
+          summary: "LLM gateway failed over from primary provider to AWS Bedrock"
+          description: "One or more gateway requests used the Bedrock failover path in the last 10 minutes."
+
+      - alert: ClearLedgerGatewayErrorSpike
+        expr: increase(clearledger_gateway_requests_total{status="error"}[5m]) > 5
+        for: 1m
+        labels:
+          severity: warning
+          domain: llm_gateway
+        annotations:
+          summary: "Elevated LLM gateway provider errors"
+          description: "More than 5 gateway provider errors occurred in the last 5 minutes."
+
+      - alert: ClearLedgerHighGatewayLatency
+        expr: histogram_quantile(0.95, sum by (le, endpoint) (rate(clearledger_gateway_latency_ms_bucket[5m]))) > 8000
+        for: 2m
+        labels:
+          severity: warning
+          domain: slo
+        annotations:
+          summary: "LLM gateway p95 latency exceeded 8 seconds"
+          description: "Endpoint {{ $labels.endpoint }} p95 latency is above the 8000ms SLO threshold."

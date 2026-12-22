@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -22,6 +23,7 @@ from clearledger_core.gateway_client import (
     RerankResponse,
 )
 from clearledger_core.health import create_service_app
+from clearledger_core.telemetry import get_metrics
 from clearledger_gateway.config import GatewaySettings
 from clearledger_gateway.controls import (
     ControlBackend,
@@ -146,9 +148,21 @@ def create_gateway_app(
             body.metadata.langsmith_trace_id = x_langsmith_trace_id
 
         router = _get_router(request)
+        t0 = time.perf_counter()
         try:
             result = await router.chat(body)
         except GatewayControlError as exc:
+            get_metrics().record_gateway_call(
+                endpoint="chat",
+                provider=request.app.state.gateway_settings.gateway_chat_provider,
+                model=body.tier,
+                tier=body.tier,
+                variant=body.metadata.variant,
+                failover_used=False,
+                status="rate_limited",
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+                cost_usd=0.0,
+            )
             headers = {"Retry-After": str(exc.retry_after_seconds)}
             if exc.shed:
                 headers["X-Budget-Shed"] = "challenger"
@@ -158,8 +172,30 @@ def create_gateway_app(
                 headers=headers,
             ) from exc
         except ProviderError as exc:
+            get_metrics().record_gateway_call(
+                endpoint="chat",
+                provider=request.app.state.gateway_settings.gateway_chat_provider,
+                model=body.tier,
+                tier=body.tier,
+                variant=body.metadata.variant,
+                failover_used=False,
+                status="error",
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+                cost_usd=0.0,
+            )
             raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
+        get_metrics().record_gateway_call(
+            endpoint="chat",
+            provider=result.provider,
+            model=result.model,
+            tier=body.tier,
+            variant=body.metadata.variant,
+            failover_used=result.failover_used,
+            status="ok",
+            latency_ms=(time.perf_counter() - t0) * 1000.0,
+            cost_usd=float(result.usage.estimated_cost_usd),
+        )
         response.headers["X-Request-Id"] = result.metadata.request_id or ""
         response.headers["X-Gateway-Provider"] = result.provider
         response.headers["X-Gateway-Model"] = result.model
@@ -186,9 +222,21 @@ def create_gateway_app(
             body.metadata.langsmith_trace_id = x_langsmith_trace_id
 
         router = _get_router(request)
+        t0 = time.perf_counter()
         try:
             result = await router.embed(body)
         except GatewayControlError as exc:
+            get_metrics().record_gateway_call(
+                endpoint="embed",
+                provider=request.app.state.gateway_settings.gateway_embed_provider,
+                model="embed",
+                tier="embed",
+                variant=body.metadata.variant,
+                failover_used=False,
+                status="rate_limited",
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+                cost_usd=0.0,
+            )
             headers = {"Retry-After": str(exc.retry_after_seconds)}
             if exc.shed:
                 headers["X-Budget-Shed"] = "challenger"
@@ -198,8 +246,30 @@ def create_gateway_app(
                 headers=headers,
             ) from exc
         except ProviderError as exc:
+            get_metrics().record_gateway_call(
+                endpoint="embed",
+                provider=request.app.state.gateway_settings.gateway_embed_provider,
+                model="embed",
+                tier="embed",
+                variant=body.metadata.variant,
+                failover_used=False,
+                status="error",
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+                cost_usd=0.0,
+            )
             raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
+        get_metrics().record_gateway_call(
+            endpoint="embed",
+            provider=result.provider,
+            model=result.model,
+            tier="embed",
+            variant=body.metadata.variant,
+            failover_used=False,
+            status="ok",
+            latency_ms=(time.perf_counter() - t0) * 1000.0,
+            cost_usd=float(result.usage.estimated_cost_usd),
+        )
         response.headers["X-Request-Id"] = result.metadata.request_id or ""
         response.headers["X-Gateway-Provider"] = result.provider
         response.headers["X-Gateway-Model"] = result.model
@@ -225,9 +295,21 @@ def create_gateway_app(
             body.metadata.langsmith_trace_id = x_langsmith_trace_id
 
         router = _get_router(request)
+        t0 = time.perf_counter()
         try:
             result = await router.rerank(body)
         except GatewayControlError as exc:
+            get_metrics().record_gateway_call(
+                endpoint="rerank",
+                provider=request.app.state.gateway_settings.gateway_rerank_provider,
+                model="rerank",
+                tier="rerank",
+                variant=body.metadata.variant,
+                failover_used=False,
+                status="rate_limited",
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+                cost_usd=0.0,
+            )
             headers = {"Retry-After": str(exc.retry_after_seconds)}
             if exc.shed:
                 headers["X-Budget-Shed"] = "challenger"
@@ -237,8 +319,30 @@ def create_gateway_app(
                 headers=headers,
             ) from exc
         except ProviderError as exc:
+            get_metrics().record_gateway_call(
+                endpoint="rerank",
+                provider=request.app.state.gateway_settings.gateway_rerank_provider,
+                model="rerank",
+                tier="rerank",
+                variant=body.metadata.variant,
+                failover_used=False,
+                status="error",
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+                cost_usd=0.0,
+            )
             raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
+        get_metrics().record_gateway_call(
+            endpoint="rerank",
+            provider=result.provider,
+            model=result.model,
+            tier="rerank",
+            variant=body.metadata.variant,
+            failover_used=False,
+            status="ok",
+            latency_ms=(time.perf_counter() - t0) * 1000.0,
+            cost_usd=float(result.usage.estimated_cost_usd),
+        )
         response.headers["X-Request-Id"] = result.metadata.request_id or ""
         response.headers["X-Gateway-Provider"] = result.provider
         response.headers["X-Gateway-Model"] = result.model

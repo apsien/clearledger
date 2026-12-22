@@ -80,8 +80,36 @@ Stop the stack:
 make down
 ```
 
-To also remove local Postgres and Redis Docker volumes:
+## Optional Local Observability Stack (`--profile observability`)
+
+Start ClearLedger together with OpenTelemetry Collector, Prometheus, Alertmanager, Loki, Tempo, and pre-provisioned Grafana dashboards:
 
 ```bash
-docker compose down -v
+make up-obs
+```
+
+Observability UIs (default `20xxx` host ports):
+* **Grafana:** `http://localhost:20301`
+  * **Username:** `admin` (or `GRAFANA_ADMIN_USER` from your `.env`)
+  * **Password:** `clearledger_local_grafana` (or `GRAFANA_ADMIN_PASSWORD` from your `.env`)
+  * If Grafana prompts to change the default password on first login, click **Skip** (or set a new local password).
+  * Pre-provisioned dashboards are under **Dashboards → ClearLedger**: *Operations, Queues & SLOs*, *LLM Gateway, Failover & Cost*, and *Parallel Rollout & Dollar Leakage Gate*.
+  * To inspect traces in **Explore → Tempo**: set **Query type** to **Search**, set the time range (e.g., **Last 1 hour**), and click **Run query**.
+  * To inspect logs in **Explore → Loki**: add a label filter `service_name` `=~` `clearledger-.*` (or paste `{service_name=~"clearledger-.*"}` in **Code** mode), set the time range, and click **Run query**.
+* **Prometheus:** `http://localhost:20909`
+* **Alertmanager:** `http://localhost:20903`
+* **OTel Collector OTLP HTTP:** `http://localhost:20431` (Prometheus metrics scrape: `http://localhost:20889/metrics`)
+* **Loki:** `http://localhost:20310`
+* **Tempo:** `http://localhost:20320`
+
+Stop all containers including observability services:
+
+```bash
+make down-obs
+```
+
+To also remove local Postgres, Redis, and observability Docker volumes:
+
+```bash
+docker compose --profile observability down -v
 ```

@@ -1,0 +1,12 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: ["alertname", "severity", "domain"]
+  group_wait: 15s
+  group_interval: 2m
+  repeat_interval: 1h
+  receiver: clearledger-default
+
+receivers:
+  - name: clearledger-default
