@@ -98,3 +98,13 @@ Chronological record of what each phase shipped, key engineering trade-offs, and
   * Authenticated REST endpoints (`POST /api/v1/policies/search` and Controller/Admin `POST /api/v1/policies/index` in `services/api/src/clearledger_api/routes/policies.py`) plus unit and live Postgres integration tests (`tests/test_hybrid_rag.py`).
 * **Key Trade-Offs:**
   * Made `tx_date` a mandatory field on `TemporalScopeFilter` and enforced effective-date predicates in Stage-1 SQL before vector/BM25 scoring so expired vendor rate cards cannot leak into top-k retrieval results regardless of semantic similarity.
+
+## Phase 4A — Deterministic Accounting Toolbelt & Financial Controls (`feat/4a-deterministic-tools-controls`)
+
+* **Shipped:**
+  * Verified Python `Decimal` accounting toolbelt (`packages/clearledger_core/src/clearledger_core/controls/toolbelt.py`) covering line price/quantity variance, ECB FX conversion & realized FX gain/loss (`GL 7100`), cumulative multi-GR partial receipt checks, `2/10 Net 30` early-pay discount verification (`GL 4910`), credit memo offsets, lump-sum wire allocation checks, and guaranteed-balanced 2-line/multi-line `JournalEntryDraft` builders.
+  * Deterministic fraud & adversarial control detectors (`detectors.py`) covering exact/near duplicates, split-invoice structuring below clerk cap, 7-day vendor bank-account change holds, untrusted PDF/email prompt-injection detection, suspended vendors, and inactive GL codes.
+  * 100% deterministic `verify_controls` gate (`verifier.py`, zero LLM calls) validating anti-hallucination ERP references, balanced JE invariants, open fiscal periods, entity materiality & 1.0% PPV caps, progressive rollout modes (`shadow` / `hitl_copilot` / `auto_post`), and overriding unsafe proposals to `ESCALATE_FRAUD_OR_POLICY`.
+  * Comprehensive `$0` unit test suite (`tests/test_controls.py`) verifying every accounting invariant and all 7 adversarial traps (`ADV-01`–`ADV-07`).
+* **Key Trade-Offs:**
+  * Scoped the 1.0% percentage tolerance check strictly to Purchase Price Variance (`GL 5190` / `AUTO_MATCH_TOLERANCE`) so legitimate MSA-authorized freight surcharges (`GL 5240`) and 2% early-pay discounts (`GL 4910`) are not falsely blocked by the price-variance rule while still enforcing the absolute entity materiality cap.
