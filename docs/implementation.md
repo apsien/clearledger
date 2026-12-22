@@ -156,3 +156,13 @@ Chronological record of what each phase shipped, key engineering trade-offs, and
   * Extended `tests/test_tier1_matcher.py` and `tests/test_langgraph_worker.py` to cover `/api/v1/overview/metrics` and `/api/v1/exceptions/{id}/audit-bundle`.
 * **Key Trade-Offs:**
   * Served archived SOX audit bundles directly through authenticated API proxy endpoints (`GET /api/v1/exceptions/{id}/audit-bundle`) rather than exposing pre-signed S3 URLs to browsers, keeping S3 buckets strictly private behind the VPC endpoint and enforcing uniform JWT auth.
+
+## Phase 7A — Dual Observability Stack (`feat/7a-observability-stack`)
+
+* **Shipped:**
+  * Pinned OpenTelemetry Python SDK (`opentelemetry-api==1.46.1`, `opentelemetry-sdk==1.46.1`, `opentelemetry-exporter-otlp-proto-http==1.46.1`, `opentelemetry-instrumentation-fastapi==0.67b1`, `opentelemetry-instrumentation-httpx==0.67b1`) and implemented shared telemetry setup (`packages/clearledger_core/src/clearledger_core/telemetry.py`) wired into `create_service_app(...)` across `api`, `erp-mcp`, `gateway`, and `worker`.
+  * Added single-line JSON trace-correlated logging (`JsonTraceFormatter` with `trace_id`/`span_id`), OTLP log bridging (`OtelLogBridgeHandler`), automatic FastAPI + HTTPX trace propagation, and ClearLedger domain metrics covering reconciliation runs, invoice outcomes, exception workflow actions, reviewer decisions, LLM gateway provider/failover/cost/latency, SQS & DLQ queue depths, and parallel rollout parity & `$0.00` dollar-leakage tracking.
+  * Added full observability stack configs and three pre-provisioned Grafana dashboards under `infra/observability/` (OTel Collector `0.165.0`, Prometheus `v3.16.0` + Alertmanager `v0.35.0` with financial-control & SLO alert rules, Loki `3.7.1`, Tempo `2.10.1`, Grafana `13.3.2`), wired into `docker-compose.yml` under `--profile observability` (`make up-obs` / `make down-obs`, `20xxx` host ports).
+  * Added unit and config-validation tests (`tests/test_observability.py`) and updated `docs/building-running.md`.
+* **Key Trade-Offs:**
+  * Kept OTLP exporters strictly opt-in via `OTEL_EXPORTER_OTLP_ENDPOINT` and placed the 6 observability containers behind Docker Compose's `--profile observability` so default `make up`, unit tests, and CI remain fast, zero-cost, and free of exporter connection noise.

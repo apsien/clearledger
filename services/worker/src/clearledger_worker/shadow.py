@@ -10,6 +10,8 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
+from opentelemetry import trace
+
 from clearledger_core.aws import AwsSettings, _build_boto_client
 from clearledger_core.db import ReconciliationException
 from clearledger_core.shadow import (
@@ -18,9 +20,11 @@ from clearledger_core.shadow import (
     extract_je_signature,
     persist_shadow_comparison,
 )
+from clearledger_core.telemetry import get_metrics
 from clearledger_worker.graph import GraphRuntimeDeps, Tier2ExceptionState
 
 logger = logging.getLogger("clearledger.worker.shadow")
+tracer = trace.get_tracer("clearledger.worker.shadow")
 
 
 def _outcome_from_state(
@@ -161,14 +165,24 @@ class ShadowRunner:
                 "isolated_error": str(exc_err),
             }
 
-        metrics = compare_outcomes(
-            exception_id=exception_id,
-            champion=champion_outcome,
-            challenger=challenger_outcome,
-        )
+        with tracer.start_as_current_span(
+            "worker.shadow_compare",
+            attributes={"clearledger.exception_id": str(exception_id)},
+        ):
+            metrics = compare_outcomes(
+                exception_id=exception_id,
+                champion=champion_outcome,
+                challenger=challenger_outcome,
+            )
         with self._deps.session_factory() as session:
             row = persist_shadow_comparison(session, metrics)
             comp_id = str(row.comparison_id)
+
+        get_metrics().record_shadow_comparison(
+            decision_match=metrics.decision_match,
+            gl_exact_match=metrics.gl_exact_match,
+            dollar_leakage_usd=float(metrics.dollar_leakage),
+        )
 
         return {
             "comparison_id": comp_id,
@@ -198,8 +212,31 @@ class ShadowRunner:
         sqs, url = self._get_sqs_and_shadow_url()
         sqs.delete_message(QueueUrl=url, ReceiptHandle=receipt_handle)
 
+    def _report_shadow_queue_depths(self) -> None:
+        try:
+            sqs, url = self._get_sqs_and_shadow_url()
+            attrs = sqs.get_queue_attributes(
+                QueueUrl=url, AttributeNames=["ApproximateNumberOfMessages"]
+            ).get("Attributes", {})
+            get_metrics().record_sqs_queue_depth(
+                queue_name=self._aws_settings.clearledger_shadow_queue,
+                approximate_messages=int(attrs.get("ApproximateNumberOfMessages", 0)),
+            )
+            dlq_name = f"{self._aws_settings.clearledger_shadow_queue}-dlq"
+            dlq_url = str(sqs.get_queue_url(QueueName=dlq_name)["QueueUrl"])
+            dlq_attrs = sqs.get_queue_attributes(
+                QueueUrl=dlq_url, AttributeNames=["ApproximateNumberOfMessages"]
+            ).get("Attributes", {})
+            get_metrics().record_sqs_queue_depth(
+                queue_name=dlq_name,
+                approximate_messages=int(dlq_attrs.get("ApproximateNumberOfMessages", 0)),
+            )
+        except Exception:
+            logger.debug("Skipping shadow SQS queue depth metric collection", exc_info=True)
+
     async def poll_shadow_sqs_once(self, *, max_messages: int = 5, wait_seconds: int = 1) -> int:
         """Consume one shadow-fanout batch; isolated Challenger errors never block the queue."""
+        await asyncio.to_thread(self._report_shadow_queue_depths)
         messages = await asyncio.to_thread(
             self._receive_shadow_batch,
             max_messages=max_messages,

@@ -6,7 +6,7 @@ WEB_PORT ?= 20300
 
 export PYTHONPATH := packages/clearledger_core/src:services/api/src:services/erp-mcp/src:services/gateway/src:services/worker/src:.
 
-.PHONY: help install up down logs health init-aws migrate migrate-down seed seed-reset seed-chaos index-policies eval-ci eval-golden eval-adversarial eval-retrieval eval-langsmith lint format typecheck test web-build check
+.PHONY: help install up up-obs down down-obs logs health init-aws migrate migrate-down seed seed-reset seed-chaos index-policies eval-ci eval-golden eval-adversarial eval-retrieval eval-langsmith lint format typecheck test web-build check
 
 help: ## Show available ClearLedger commands
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -18,8 +18,14 @@ install: ## Install Python and web dependencies from lockfiles
 up: ## Build and start the full local stack with Docker Compose
 	docker compose up -d --build
 
+up-obs: ## Start the full local stack plus OpenTelemetry, Prometheus, Loki, Tempo & Grafana
+	OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318 docker compose --profile observability up -d --build
+
 down: ## Stop and remove local containers (add -v manually to wipe volumes)
 	docker compose down
+
+down-obs: ## Stop and remove local containers including observability services
+	docker compose --profile observability down
 
 logs: ## Follow Docker Compose logs
 	docker compose logs -f --tail=100

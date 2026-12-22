@@ -1,0 +1,83 @@
+{
+  "uid": "clearledger-parallel-rollout",
+  "title": "ClearLedger — Parallel Rollout & Dollar Leakage Gate",
+  "tags": ["clearledger", "rollout", "controls"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Parallel Comparisons Evaluated",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum(clearledger_shadow_comparisons_total) or vector(0)", "refId": "A" }]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Decision Agreement Rate",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "decimals": 1 } },
+      "targets": [
+        {
+          "expr": "(sum(clearledger_shadow_comparisons_total{decision_match=\"true\"}) / sum(clearledger_shadow_comparisons_total)) or vector(0)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Exact GL Coding Match Rate",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "decimals": 1 } },
+      "targets": [
+        {
+          "expr": "(sum(clearledger_shadow_comparisons_total{gl_exact_match=\"true\"}) / sum(clearledger_shadow_comparisons_total)) or vector(0)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Dollar Leakage Gate (Must Be $0.00)",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 0.01 }
+            ]
+          }
+        }
+      },
+      "targets": [{ "expr": "sum(clearledger_shadow_dollar_leakage_usd_total) or vector(0)", "refId": "A" }]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Parallel Comparison Outcomes Over Time",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (decision_match, gl_exact_match) (clearledger_shadow_comparisons_total)",
+          "legendFormat": "decision_match={{decision_match}}, gl_match={{gl_exact_match}}",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

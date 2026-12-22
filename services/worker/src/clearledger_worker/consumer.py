@@ -9,12 +9,15 @@ from typing import Any, Literal
 from uuid import UUID
 
 from langgraph.types import Command
+from opentelemetry import trace
 
 from clearledger_core.aws import AwsSettings, _build_boto_client
 from clearledger_core.db import ReconciliationException
+from clearledger_core.telemetry import get_metrics
 from clearledger_worker.graph import GraphRuntimeDeps, Tier2ExceptionState
 
 logger = logging.getLogger("clearledger.worker")
+tracer = trace.get_tracer("clearledger.worker")
 
 
 class WorkerRunner:
@@ -72,12 +75,31 @@ class WorkerRunner:
             }
 
         config = {"configurable": {"thread_id": thread_id}}
-        result: dict[str, Any] = await self._graph.ainvoke(initial_state, config=config)
+        with tracer.start_as_current_span(
+            "worker.process_exception",
+            attributes={
+                "clearledger.exception_id": str(exception_id),
+                "clearledger.entity_code": initial_state["entity_code"],
+                "clearledger.exception_type": initial_state["exception_type"],
+                "clearledger.rollout_mode": effective_rollout,
+                "clearledger.variant": variant,
+            },
+        ):
+            result: dict[str, Any] = await self._graph.ainvoke(initial_state, config=config)
         paused = "__interrupt__" in result and bool(result["__interrupt__"])
 
         with self._deps.session_factory() as session:
             refreshed = session.get(ReconciliationException, exception_id)
             db_status = refreshed.status if refreshed is not None else "unknown"
+
+        effective_action = str(result.get("control_verdict", {}).get("effective_action") or "none")
+        get_metrics().record_exception_processed(
+            entity_code=initial_state["entity_code"],
+            exception_type=initial_state["exception_type"],
+            action=effective_action,
+            rollout_mode=effective_rollout,
+            paused_for_hitl=paused,
+        )
 
         return {
             "exception_id": str(exception_id),
@@ -148,8 +170,31 @@ class WorkerRunner:
         sqs, url = self._get_sqs_and_url()
         sqs.delete_message(QueueUrl=url, ReceiptHandle=receipt_handle)
 
+    def _report_queue_depths(self) -> None:
+        try:
+            sqs, url = self._get_sqs_and_url()
+            attrs = sqs.get_queue_attributes(
+                QueueUrl=url, AttributeNames=["ApproximateNumberOfMessages"]
+            ).get("Attributes", {})
+            get_metrics().record_sqs_queue_depth(
+                queue_name=self._aws_settings.clearledger_exceptions_queue,
+                approximate_messages=int(attrs.get("ApproximateNumberOfMessages", 0)),
+            )
+            dlq_name = f"{self._aws_settings.clearledger_exceptions_queue}-dlq"
+            dlq_url = str(sqs.get_queue_url(QueueName=dlq_name)["QueueUrl"])
+            dlq_attrs = sqs.get_queue_attributes(
+                QueueUrl=dlq_url, AttributeNames=["ApproximateNumberOfMessages"]
+            ).get("Attributes", {})
+            get_metrics().record_sqs_queue_depth(
+                queue_name=dlq_name,
+                approximate_messages=int(dlq_attrs.get("ApproximateNumberOfMessages", 0)),
+            )
+        except Exception:
+            logger.debug("Skipping SQS queue depth metric collection", exc_info=True)
+
     async def poll_sqs_once(self, *, max_messages: int = 5, wait_seconds: int = 1) -> int:
         """Poll one batch from the live exception queue and process each message."""
+        await asyncio.to_thread(self._report_queue_depths)
         messages = await asyncio.to_thread(
             self._receive_sqs_batch,
             max_messages=max_messages,
