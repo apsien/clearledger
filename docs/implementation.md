@@ -138,3 +138,12 @@ Chronological record of what each phase shipped, key engineering trade-offs, and
   * Wired `make eval-ci` into `Makefile` and `.github/workflows/ci.yml`, added manual `.github/workflows/evals.yml` (SHA-pinned actions, `contents: read`), added `tests/test_evals.py`, and documented the full evaluation & shadow-mode workflow in `docs/evals-and-shadow-mode.md`.
 * **Key Trade-Offs:**
   * Split evaluations into three orthogonal suites (operational, adversarial, retrieval/faithfulness) running completely offline at `$0.00` in CI so every merge to `main` enforces 100% invariant pass, 100% adversarial block rate, `$0.0000` dollar leakage, and zero expired-contract leakage without requiring paid API calls.
+
+## Phase 6A — Web App Shell, Sign-In & Exception Review Queue (`feat/6a-web-shell-hitl-queue`)
+
+* **Shipped:**
+  * Added env-configurable `CORSMiddleware` (`CORS_ORIGINS`) to `services/api/src/clearledger_api/main.py`, `.env.example`, and `docker-compose.yml` for local and deployed browser access.
+  * Built typed API client and session auth provider (`apps/web/src/lib/{types,api,auth,format}.ts(x)`), supporting credential sign-in plus a non-production 1-click Demo Account Switcher respecting `uses_shared_demo_password`.
+  * Built plain-language finance workspace components (`apps/web/src/components/{SignInView,AppShell,ExceptionQueue,ExceptionDetail,JournalEntriesView}.tsx`): legal entity filter (`US-HQ` / `EU-SUB`), one-click reconciliation batch trigger, split-pane Exception Review Queue, balanced Adjusting Journal Entry debit/credit preview, vendor dispute preview, policy & contract citation cards, Segregation of Duties approval/reject/escalate panel, and posted Journal Entries ledger view.
+* **Key Trade-Offs:**
+  * Kept the web dashboard zero-extra-dependency (Next.js 16 + React 19 + Tailwind CSS 4) and strictly plain finance/domain terminology throughout all user-facing headings, labels, and empty states.

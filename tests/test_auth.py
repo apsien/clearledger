@@ -334,3 +334,17 @@ def test_rbac_and_segregation_of_duties_matrix() -> None:
     )
     assert r_aud.status_code == 403
     assert "read-only" in r_aud.json()["detail"]
+
+
+def test_api_cors_allows_web_origin() -> None:
+    app = create_api_app(auth_settings=AuthSettings(clearledger_env="local", auth_mode="demo_idp"))
+    client = TestClient(app)
+    resp = client.options(
+        "/auth/demo/token",
+        headers={
+            "Origin": "http://localhost:20300",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert resp.status_code == 200
+    assert resp.headers.get("access-control-allow-origin") == "http://localhost:20300"
