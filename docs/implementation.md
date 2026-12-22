@@ -87,3 +87,14 @@ Chronological record of what each phase shipped, key engineering trade-offs, and
 * **Key Trade-Offs:**
   * Tracked daily USD spend in Redis as exact integer micro-dollars (`INCRBY`, `1 USD = 1_000_000`) rather than `INCRBYFLOAT` to eliminate floating-point drift in cost accounting.
   * Defaulted local/CI provider modes to `$0` deterministic stubs so the full stack boots and passes tests offline without paid API keys, while switching cleanly via environment variables for live runs.
+
+## Phase 3B — Hybrid Temporal RAG (`feat/3b-hybrid-temporal-rag`)
+
+* **Shipped:**
+  * Pinned `bm25s==0.3.16` (sparse-matrix Okapi BM25) for stateless Stage-2 lexical ranking over SQL-filtered candidate pools.
+  * Swappable `VectorStore` port (`packages/clearledger_core/src/clearledger_core/rag/store.py`) with default `PgVectorStore` (hard SQL temporal filter `effective_from <= tx_date AND (effective_to IS NULL OR tx_date <= effective_to)` + vendor/entity scope + `pgvector` HNSW cosine similarity + `tsvector` + `pg_trgm`) and `PineconeStore` REST adapter interface.
+  * Embedding ingestion pipeline (`packages/clearledger_core/src/clearledger_core/rag/ingest.py` + `make index-policies`) supporting both ClearLedger Gateway embeddings and `$0` deterministic local vectors.
+  * Two-stage `HybridTemporalRetriever` (`retriever.py`: Stage-1 temporal SQL/pgvector → Stage-2 stateless `bm25s` Okapi BM25 + Reciprocal Rank Fusion → Gateway/local rerank) and 8-case ablation benchmark (`benchmark.py` reporting `Recall@5`, `MRR`, and zero temporal leakage across `tsvector_only`, `hybrid_rrf`, and `hybrid_rerank`).
+  * Authenticated REST endpoints (`POST /api/v1/policies/search` and Controller/Admin `POST /api/v1/policies/index` in `services/api/src/clearledger_api/routes/policies.py`) plus unit and live Postgres integration tests (`tests/test_hybrid_rag.py`).
+* **Key Trade-Offs:**
+  * Made `tx_date` a mandatory field on `TemporalScopeFilter` and enforced effective-date predicates in Stage-1 SQL before vector/BM25 scoring so expired vendor rate cards cannot leak into top-k retrieval results regardless of semantic similarity.

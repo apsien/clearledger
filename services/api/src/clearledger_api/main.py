@@ -10,10 +10,12 @@ from fastapi import FastAPI
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from clearledger_api.routes.auth import auth_router, demo_auth_router
+from clearledger_api.routes.policies import policies_router
 from clearledger_api.routes.reconciliation import reconciliation_router
 from clearledger_core.auth import AuthSettings, DemoIdP, JwtVerifier
 from clearledger_core.aws import AwsSettings
 from clearledger_core.config import ServiceSettings
+from clearledger_core.gateway_client import GatewayClient
 from clearledger_core.health import create_service_app
 from clearledger_core.sqs import SqsPublisher
 
@@ -25,6 +27,7 @@ class ApiRuntimeSettings(BaseSettings):
 
     rollout_mode: Literal["shadow", "hitl_copilot", "auto_post"] = "hitl_copilot"
     shadow_mode_enabled: bool = False
+    rag_use_gateway: bool = False
 
 
 def create_api_app(
@@ -36,6 +39,7 @@ def create_api_app(
     database_url: str | None = None,
     aws_settings: AwsSettings | None = None,
     sqs_publisher: SqsPublisher | None = None,
+    gateway_client: GatewayClient | None = None,
     enable_sqs: bool = True,
 ) -> FastAPI:
     """Build the ClearLedger API app with OIDC/JWT auth, Tier-1 routes, and optional Demo IdP."""
@@ -80,9 +84,15 @@ def create_api_app(
         if sqs_publisher is not None
         else (SqsPublisher(aws_settings) if enable_sqs else None)
     )
+    app.state.gateway_client = (
+        gateway_client
+        if gateway_client is not None
+        else (GatewayClient() if runtime_cfg.rag_use_gateway else None)
+    )
 
     app.include_router(auth_router)
     app.include_router(reconciliation_router)
+    app.include_router(policies_router)
     return app
 
 
