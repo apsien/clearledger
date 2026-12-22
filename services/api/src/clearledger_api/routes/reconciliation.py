@@ -3,16 +3,22 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from clearledger_api.deps import get_current_user, get_db_session, require_roles_dep
-from clearledger_core.auth import AuthenticatedUser
+from clearledger_core.auth import (
+    AuthenticatedUser,
+    PermissionDeniedError,
+    assert_can_approve_exception,
+)
 from clearledger_core.db import (
     AuditEvent,
     Entity,
@@ -388,3 +394,134 @@ def list_audit_events(
         stmt = stmt.where(AuditEvent.action == action)
     rows = session.scalars(stmt).all()
     return [_serialize_audit_event(ev) for ev in rows]
+
+
+class ExceptionDecisionRequest(BaseModel):
+    """Controller or AP Clerk decision resuming a paused Tier-2 HITL exception."""
+
+    decision: Literal["approve", "reject", "escalate"]
+    notes: str = Field(default="", max_length=1000)
+
+
+class ExceptionDecisionResponse(BaseModel):
+    """Result returned after resuming a paused HITL LangGraph checkpoint."""
+
+    exception_id: str
+    thread_id: str
+    status: str
+    effective_action: str | None = None
+    posted_je_id: str | None = None
+    dispute_memo_id: str | None = None
+    s3_bundle_key: str | None = None
+    evidence_hash: str | None = None
+    decided_by: str
+
+
+@reconciliation_router.post(
+    "/exceptions/{exception_id}/decision",
+    response_model=ExceptionDecisionResponse,
+)
+async def submit_exception_decision(
+    exception_id: UUID,
+    body: ExceptionDecisionRequest,
+    request: Request,
+    user: Annotated[AuthenticatedUser, Depends(require_roles_dep(_RUN_TRIGGER_ROLES))],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> ExceptionDecisionResponse:
+    """Enforce RBAC + Segregation of Duties and resume a paused LangGraph HITL exception."""
+    exc = session.get(ReconciliationException, exception_id)
+    if exc is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Exception not found: {exception_id}",
+        )
+    if exc.status != "pending_approval":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Exception {exception_id} is '{exc.status}', not 'pending_approval'.",
+        )
+
+    entity = session.get(Entity, exc.entity_code)
+    clerk_cap = entity.clerk_approval_cap if entity else Decimal("5000.0000")
+    res_json = exc.resolution_json or {}
+    proposal = res_json.get("proposal", {})
+    verdict = res_json.get("control_verdict", {})
+    proposed_je = proposal.get("proposed_je")
+    created_by = str(proposed_je.get("created_by")) if isinstance(proposed_je, dict) else "system"
+    is_aje = proposed_je is not None
+    has_fraud_flag = bool(verdict.get("has_fraud_flag", False))
+    requires_controller = bool(verdict.get("requires_controller", False))
+
+    if body.decision == "approve":
+        try:
+            assert_can_approve_exception(
+                user,
+                created_by=created_by,
+                variance_amount=abs(exc.variance_amount),
+                clerk_approval_cap=clerk_cap,
+                is_aje=is_aje,
+                has_fraud_flag=has_fraud_flag,
+            )
+        except PermissionDeniedError as exc_err:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=str(exc_err),
+            ) from exc_err
+
+        if requires_controller and "controller" not in user.roles and "admin" not in user.roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This exception requires Controller sign-off.",
+            )
+
+    approver_role = (
+        "controller"
+        if "controller" in user.roles
+        else ("admin" if "admin" in user.roles else sorted(user.roles)[0])
+    )
+    worker_url: str = request.app.state.worker_url.rstrip("/")
+    worker_key: str = request.app.state.worker_api_key
+    worker_payload = {
+        "decision": body.decision,
+        "approver": user.username,
+        "approver_role": approver_role,
+        "notes": body.notes,
+    }
+    headers = {"X-Worker-Key": worker_key}
+    external_client: httpx.AsyncClient | None = request.app.state.worker_http_client
+
+    try:
+        if external_client is not None:
+            resp = await external_client.post(
+                f"{worker_url}/internal/exceptions/{exception_id}/resume",
+                json=worker_payload,
+                headers=headers,
+            )
+        else:
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                resp = await client.post(
+                    f"{worker_url}/internal/exceptions/{exception_id}/resume",
+                    json=worker_payload,
+                    headers=headers,
+                )
+    except httpx.HTTPError as exc_err:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Failed contacting worker resume endpoint: {exc_err}",
+        ) from exc_err
+
+    if resp.status_code >= 400:
+        raise HTTPException(status_code=resp.status_code, detail=resp.text)
+
+    data: dict[str, Any] = resp.json()
+    return ExceptionDecisionResponse(
+        exception_id=str(data["exception_id"]),
+        thread_id=str(data["thread_id"]),
+        status=str(data["status"]),
+        effective_action=data.get("effective_action"),
+        posted_je_id=data.get("posted_je_id"),
+        dispute_memo_id=data.get("dispute_memo_id"),
+        s3_bundle_key=data.get("s3_bundle_key"),
+        evidence_hash=data.get("evidence_hash"),
+        decided_by=user.username,
+    )

@@ -108,3 +108,14 @@ Chronological record of what each phase shipped, key engineering trade-offs, and
   * Comprehensive `$0` unit test suite (`tests/test_controls.py`) verifying every accounting invariant and all 7 adversarial traps (`ADV-01`–`ADV-07`).
 * **Key Trade-Offs:**
   * Scoped the 1.0% percentage tolerance check strictly to Purchase Price Variance (`GL 5190` / `AUTO_MATCH_TOLERANCE`) so legitimate MSA-authorized freight surcharges (`GL 5240`) and 2% early-pay discounts (`GL 4910`) are not falsely blocked by the price-variance rule while still enforcing the absolute entity materiality cap.
+
+## Phase 4B — Tier-2 LangGraph Worker, Durable HITL Resume & SOX Audit Bundles (`feat/4b-langgraph-worker-hitl`)
+
+* **Shipped:**
+  * Pinned `langgraph==1.2.25`, `langgraph-checkpoint-postgres==3.2.1`, and `psycopg-pool==3.3.3` for durable PostgreSQL-backed state persistence (`AsyncPostgresSaver`).
+  * Typed ERP MCP client (`services/worker/src/clearledger_worker/mcp_client.py`) supporting Streamable HTTP Bearer auth against `services/erp-mcp` plus an in-process adapter for tests, and immutable JSON SOX Audit Bundle writer (`sox_bundle.py`) persisting SHA-256 verified bundles to S3/Moto (`audit-bundles/<entity_code>/<exception_id>.json`).
+  * 6-node LangGraph Tier-2 exception workflow (`services/worker/src/clearledger_worker/graph.py`): `ingest_context → policy_rag → investigate_variance → verify_controls → hitl_interrupt / commit_and_audit`, pausing cleanly via `interrupt()` and resuming via `Command(resume=...)` with payload-bound HS256 Controller JE approval tokens.
+  * Worker FastAPI service + background SQS consumer (`consumer.py`, `main.py`) and RBAC/SoD-enforced API endpoint `POST /api/v1/exceptions/{exception_id}/decision` (`services/api/src/clearledger_api/routes/reconciliation.py`).
+  * Unit + live Postgres/Moto integration tests (`tests/test_langgraph_worker.py`) proving durable HITL checkpointing survives a full worker restart, enforces Controller SoD, posts balanced JEs via `erp-mcp`, and writes verifiable S3 SOX bundles.
+* **Key Trade-Offs:**
+  * Kept all LangGraph state fields strictly JSON-serializable (`str`, `dict`, `list`, `bool`) rather than storing ORM or custom Python objects in checkpoints, preventing msgpack/JSON deserialization drift across worker deployments and restarts.
