@@ -6,7 +6,7 @@ WEB_PORT ?= 20300
 
 export PYTHONPATH := packages/clearledger_core/src:services/api/src:services/erp-mcp/src:services/gateway/src:services/worker/src:.
 
-.PHONY: help install up up-obs down down-obs logs health init-aws migrate migrate-down seed seed-reset seed-chaos index-policies eval-ci eval-golden eval-adversarial eval-retrieval eval-langsmith lint format typecheck test web-build check
+.PHONY: help install up up-obs down down-obs logs health init-aws migrate migrate-down seed seed-reset seed-chaos index-policies eval-ci eval-golden eval-adversarial eval-retrieval eval-langsmith lint format typecheck test web-build tf-fmt tf-validate aws-bootstrap aws-shared aws-api-keys aws-up aws-down aws-status aws-smoke check
 
 help: ## Show available ClearLedger commands
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -92,5 +92,35 @@ test: ## Run Python unit test suite
 
 web-build: ## Run Next.js production build check
 	pnpm --dir apps/web build
+
+tf-fmt: ## Check Terraform formatting across infra/terraform
+	terraform fmt -check -recursive infra/terraform
+
+tf-validate: ## Validate Terraform shared and env roots offline (no AWS calls)
+	terraform -chdir=infra/terraform/shared init -backend=false -input=false >/dev/null
+	terraform -chdir=infra/terraform/shared validate
+	terraform -chdir=infra/terraform/env init -backend=false -input=false >/dev/null
+	terraform -chdir=infra/terraform/env validate
+
+aws-bootstrap: ## One-time creation of encrypted/versioned S3 Terraform state bucket
+	bash scripts/aws/bootstrap.sh
+
+aws-shared: ## Apply account-level shared AWS resources (ECR, Route 53, OIDC, shared secret)
+	bash scripts/aws/deploy.sh shared
+
+aws-api-keys: ## Upload ANTHROPIC_API_KEY & VOYAGE_API_KEY into clearledger/shared/api-keys
+	bash scripts/aws/api-keys.sh
+
+aws-up: ## Deploy a ClearLedger environment (PROFILE=demo|staging|production IMAGE_TAG=<sha>)
+	bash scripts/aws/deploy.sh up $${PROFILE:-demo} $${IMAGE_TAG:-}
+
+aws-down: ## Destroy a ClearLedger environment cleanly (PROFILE=demo|staging|production)
+	bash scripts/aws/deploy.sh down $${PROFILE:-demo}
+
+aws-status: ## Show Terraform outputs and ECS service counts (PROFILE=demo|staging|production)
+	bash scripts/aws/deploy.sh status $${PROFILE:-demo}
+
+aws-smoke: ## Run HTTPS /healthz smoke checks against a deployed environment (PROFILE=demo|staging|production)
+	bash scripts/aws/smoke.sh $${PROFILE:-demo} $${EXPECTED_SHA:-}
 
 check: lint typecheck test eval-ci web-build ## Run all local quality gates
