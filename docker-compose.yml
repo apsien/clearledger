@@ -57,6 +57,10 @@ services:
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-test}
       ROLLOUT_MODE: ${ROLLOUT_MODE:-hitl_copilot}
       SHADOW_MODE_ENABLED: ${SHADOW_MODE_ENABLED:-false}
+      VECTOR_STORE_BACKEND: ${VECTOR_STORE_BACKEND:-pgvector}
+      RAG_USE_GATEWAY: ${RAG_USE_GATEWAY:-true}
+      GATEWAY_URL: http://gateway:8002
+      GATEWAY_API_KEY: ${GATEWAY_API_KEY:-clearledger-local-gateway-key}
       AUTH_MODE: ${AUTH_MODE:-demo_idp}
       OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:-http://localhost:20800/auth/demo}
       OIDC_JWKS_URL: ${OIDC_JWKS_URL:-http://localhost:20800/auth/demo/.well-known/jwks.json}

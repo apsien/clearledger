@@ -6,7 +6,7 @@ WEB_PORT ?= 20300
 
 export PYTHONPATH := packages/clearledger_core/src:services/api/src:services/erp-mcp/src:services/gateway/src:services/worker/src:.
 
-.PHONY: help install up down logs health init-aws migrate migrate-down seed seed-reset seed-chaos lint format typecheck test web-build check
+.PHONY: help install up down logs health init-aws migrate migrate-down seed seed-reset seed-chaos index-policies lint format typecheck test web-build check
 
 help: ## Show available ClearLedger commands
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -49,6 +49,9 @@ seed-reset: ## Truncate all ClearLedger/ERP tables and re-seed cleanly
 
 seed-chaos: ## Inject a chaos/drift burst (SCENARIO=month_end_burst COUNT=50)
 	uv run --no-sync python -m seed.chaos --scenario $${SCENARIO:-month_end_burst} --count $${COUNT:-50} --seed $${CHAOS_SEED:-1001}
+
+index-policies: ## Generate 1024-dim embeddings for policy_documents chunks in pgvector
+	uv run --no-sync python -m clearledger_core.rag.ingest
 
 lint: ## Run Ruff and ESLint
 	uv run --no-sync ruff check .
