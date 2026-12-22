@@ -74,3 +74,16 @@ Chronological record of what each phase shipped, key engineering trade-offs, and
   * Offline unit tests and live Postgres + Moto integration tests (`tests/test_tier1_matcher.py`) proving 75/75 Good invoices reconcile at `$0.00` LLM cost and 0/28 Bad/Adversarial invoices auto-reconcile (`$0.00` leakage) with all 29 exceptions enqueued to SQS.
 * **Key Trade-Offs:**
   * Kept database engine and SQS client initialization lazy on `app.state` with `lifespan` cleanup so health and auth tests remain fast and fully offline while containerized runs cleanly pool and dispose connections.
+
+## Phase 3A — Dedicated LLM & RAG Gateway (`feat/3a-llm-gateway`)
+
+* **Shipped:**
+  * Pinned `redis==8.2.0` and `anthropic==2.14.0` (reusing `boto3==1.44.15` for AWS Bedrock `converse` + Titan Text Embeddings V2 and `httpx==0.29.0` for Voyage AI `/v1/embeddings` and `/v1/rerank`).
+  * Shared gateway Pydantic contracts and async `GatewayClient` (`packages/clearledger_core/src/clearledger_core/gateway_client.py`) so internal services call `services/gateway` via `X-Gateway-Key` with trace/cost metadata propagation (`entity_code`, `exception_id`, `variant`, `langsmith_trace_id`, `request_id`) and zero external provider keys.
+  * Dedicated gateway service (`services/gateway/src/clearledger_gateway/{config,controls,providers,main}.py`) exposing `/v1/chat`, `/v1/embed`, `/v1/rerank`, and `/v1/status`:
+    * Tiered model routing (`fast` → `claude-haiku-4-5-20251001` / `us.anthropic.claude-haiku-4-5-20251001-v1:0`; `reasoning` → `claude-sonnet-4-6` / `us.anthropic.claude-sonnet-4-6`), 1024-dim embeddings (`voyage-finance-2` / `amazon.titan-embed-text-v2:0` / `$0` stub), and reranking (`rerank-2.5` / `$0` noop).
+    * Retries with exponential backoff + jitter on `429`/`529`/`5xx`, Redis-backed circuit breaker automatically failing over Anthropic Direct → AWS Bedrock, Redis RPM/TPM limits, and integer micro-dollar daily USD spend caps that shed Challenger shadow traffic first at 80% before blocking live traffic.
+  * Updated `.env.example`, `docker-compose.yml`, and unit + live Redis integration tests (`tests/test_gateway.py`).
+* **Key Trade-Offs:**
+  * Tracked daily USD spend in Redis as exact integer micro-dollars (`INCRBY`, `1 USD = 1_000_000`) rather than `INCRBYFLOAT` to eliminate floating-point drift in cost accounting.
+  * Defaulted local/CI provider modes to `$0` deterministic stubs so the full stack boots and passes tests offline without paid API keys, while switching cleanly via environment variables for live runs.

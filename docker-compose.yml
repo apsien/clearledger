@@ -113,6 +113,23 @@ services:
     environment:
       CLEARLEDGER_ENV: ${CLEARLEDGER_ENV:-local}
       CLEARLEDGER_GIT_SHA: ${CLEARLEDGER_GIT_SHA:-dev}
+      REDIS_URL: redis://redis:6379/0
+      GATEWAY_API_KEY: ${GATEWAY_API_KEY:-clearledger-local-gateway-key}
+      GATEWAY_CHAT_PROVIDER: ${GATEWAY_CHAT_PROVIDER:-stub}
+      GATEWAY_CHAT_FAILOVER_PROVIDER: ${GATEWAY_CHAT_FAILOVER_PROVIDER:-bedrock}
+      GATEWAY_EMBED_PROVIDER: ${GATEWAY_EMBED_PROVIDER:-stub}
+      GATEWAY_RERANK_PROVIDER: ${GATEWAY_RERANK_PROVIDER:-noop}
+      ANTHROPIC_FAST_MODEL: ${ANTHROPIC_FAST_MODEL:-claude-haiku-4-5-20251001}
+      ANTHROPIC_REASONING_MODEL: ${ANTHROPIC_REASONING_MODEL:-claude-sonnet-4-6}
+      BEDROCK_FAST_MODEL: ${BEDROCK_FAST_MODEL:-us.anthropic.claude-haiku-4-5-20251001-v1:0}
+      BEDROCK_REASONING_MODEL: ${BEDROCK_REASONING_MODEL:-us.anthropic.claude-sonnet-4-6}
+      VOYAGE_EMBED_MODEL: ${VOYAGE_EMBED_MODEL:-voyage-finance-2}
+      BEDROCK_EMBED_MODEL: ${BEDROCK_EMBED_MODEL:-amazon.titan-embed-text-v2:0}
+      VOYAGE_RERANK_MODEL: ${VOYAGE_RERANK_MODEL:-rerank-2.5}
+      DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-5.000000}
+      AWS_REGION: ${AWS_REGION:-us-east-2}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
     ports:
       - "${GATEWAY_PORT:-20802}:8002"
     depends_on:
@@ -130,6 +147,8 @@ services:
     environment:
       CLEARLEDGER_ENV: ${CLEARLEDGER_ENV:-local}
       CLEARLEDGER_GIT_SHA: ${CLEARLEDGER_GIT_SHA:-dev}
+      GATEWAY_URL: http://gateway:8002
+      GATEWAY_API_KEY: ${GATEWAY_API_KEY:-clearledger-local-gateway-key}
     ports:
       - "${WORKER_PORT:-20803}:8003"
     depends_on:

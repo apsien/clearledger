@@ -19,6 +19,8 @@ dependencies = [
     "pyjwt==2.15.1",
     "cryptography==51.0.1",
     "mcp==2.3.0",
+    "redis==8.2.0",
+    "anthropic==2.14.0",
 ]
 
 [dependency-groups]
