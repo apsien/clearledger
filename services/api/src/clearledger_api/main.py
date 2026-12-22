@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any, Literal
 
+import httpx
 from fastapi import FastAPI
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -28,6 +29,8 @@ class ApiRuntimeSettings(BaseSettings):
     rollout_mode: Literal["shadow", "hitl_copilot", "auto_post"] = "hitl_copilot"
     shadow_mode_enabled: bool = False
     rag_use_gateway: bool = False
+    worker_url: str = "http://localhost:20803"
+    worker_api_key: str = "clearledger-local-worker-key"
 
 
 def create_api_app(
@@ -40,6 +43,7 @@ def create_api_app(
     aws_settings: AwsSettings | None = None,
     sqs_publisher: SqsPublisher | None = None,
     gateway_client: GatewayClient | None = None,
+    worker_http_client: httpx.AsyncClient | None = None,
     enable_sqs: bool = True,
 ) -> FastAPI:
     """Build the ClearLedger API app with OIDC/JWT auth, Tier-1 routes, and optional Demo IdP."""
@@ -89,6 +93,9 @@ def create_api_app(
         if gateway_client is not None
         else (GatewayClient() if runtime_cfg.rag_use_gateway else None)
     )
+    app.state.worker_url = runtime_cfg.worker_url
+    app.state.worker_api_key = runtime_cfg.worker_api_key
+    app.state.worker_http_client = worker_http_client
 
     app.include_router(auth_router)
     app.include_router(reconciliation_router)
