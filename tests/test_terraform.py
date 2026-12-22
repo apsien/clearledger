@@ -85,7 +85,7 @@ def test_environment_profiles_enforce_expected_tiers_and_guards() -> None:
 
 def test_aws_helper_scripts_pass_bash_syntax_check() -> None:
     scripts = sorted(AWS_SCRIPTS.glob("*.sh"))
-    assert len(scripts) == 4
+    assert len(scripts) == 5
     for script in scripts:
         proc = subprocess.run(["bash", "-n", str(script)], capture_output=True, text=True)
         assert proc.returncode == 0, f"{script.name}: {proc.stderr}"

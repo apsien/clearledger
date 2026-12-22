@@ -78,6 +78,32 @@ jobs:
       - name: Build Next.js production bundle
         run: pnpm --dir apps/web build
 
+  terraform:
+    name: Terraform Format & Offline Validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.1"
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive infra/terraform
+
+      - name: Validate shared Terraform root
+        run: |
+          terraform -chdir=infra/terraform/shared init -backend=false -input=false
+          terraform -chdir=infra/terraform/shared validate
+
+      - name: Validate env Terraform root
+        run: |
+          terraform -chdir=infra/terraform/env init -backend=false -input=false
+          terraform -chdir=infra/terraform/env validate
+
   docker:
     name: Docker Compose Validation & Image Builds
     runs-on: ubuntu-24.04
@@ -87,7 +113,81 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Validate Docker Compose configuration
-        run: docker compose config -q
+        run: docker compose --profile observability config -q
 
       - name: Build service container images
-        run: docker compose build api erp-mcp gateway worker web
+        run: |
+          docker compose build api erp-mcp gateway worker web
+          docker build -f infra/observability/Dockerfile -t clearledger-observability:ci .
+
+  push-images:
+    name: Push Immutable Images to ECR
+    needs: [python, web, terraform, docker]
+    if: github.ref == 'refs/heads/main' && vars.AWS_ACCOUNT_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: clearledger-api
+            dockerfile: infra/docker/python.Dockerfile
+            build_args: |
+              SERVICE_DIR=api
+              SERVICE_PORT=8000
+          - name: clearledger-erp-mcp
+            dockerfile: infra/docker/python.Dockerfile
+            build_args: |
+              SERVICE_DIR=erp-mcp
+              SERVICE_PORT=8001
+          - name: clearledger-gateway
+            dockerfile: infra/docker/python.Dockerfile
+            build_args: |
+              SERVICE_DIR=gateway
+              SERVICE_PORT=8002
+          - name: clearledger-worker
+            dockerfile: infra/docker/python.Dockerfile
+            build_args: |
+              SERVICE_DIR=worker
+              SERVICE_PORT=8003
+          - name: clearledger-web
+            dockerfile: apps/web/Dockerfile
+            build_args: ""
+          - name: clearledger-observability
+            dockerfile: infra/observability/Dockerfile
+            build_args: ""
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Configure AWS credentials via OIDC (push-only role)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/clearledger-github-push
+          aws-region: ${{ vars.AWS_REGION || 'us-east-2' }}
+
+      - name: Log in to Amazon ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Compute immutable short SHA tag
+        id: sha
+        run: echo "tag=$(git rev-parse --short HEAD)" >> "${GITHUB_OUTPUT}"
+
+      - name: Build and push ${{ matrix.name }}:${{ steps.sha.outputs.tag }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.ecr-login.outputs.registry }}/${{ matrix.name }}:${{ steps.sha.outputs.tag }}
+          build-args: ${{ matrix.build_args }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}

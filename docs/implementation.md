@@ -175,3 +175,13 @@ Chronological record of what each phase shipped, key engineering trade-offs, and
   * Added `infra/observability/Dockerfile` + `prepare-ecs-config.py` (reusing `python:3.12.16-slim` to rewrite observability configs to `127.0.0.1` and `/shared-config` inside the ECS `observability` task), three environment profiles (`demo.tfvars`, `staging.tfvars`, `production.tfvars`), helper scripts (`scripts/aws/{bootstrap,api-keys,deploy,smoke}.sh`), `Makefile` targets (`tf-fmt`, `tf-validate`, `aws-bootstrap`, `aws-shared`, `aws-api-keys`, `aws-up`, `aws-down`, `aws-status`, `aws-smoke`), and offline validation tests (`tests/test_terraform.py`).
 * **Key Trade-Offs:**
   * Kept Umami analytics out of the core 6-service ECS stack (leaving a lean `~$0.13–$0.15/hr` demo footprint) while wiring `clearledger.appliedaieng.com` and `demo.clearledger.appliedaieng.com` 301 redirects to `app.clearledger.appliedaieng.com` in `demo.tfvars` so a future landing/tour site plugs in cleanly.
+
+## Phase 7C — GitHub Actions Deploy, Promote & Destroy Workflows + AWS Runbook (`feat/7c-github-deploy-promote`)
+
+* **Shipped:**
+  * Updated `infra/docker/python.Dockerfile` to bundle `alembic.ini`, `migrations/`, and `seed/` inside service images so one-shot ECS migration, seeding, and policy-indexing tasks run directly on Fargate via `scripts/aws/run-ecs-task.sh`.
+  * Extended `.github/workflows/ci.yml` with offline `terraform` validation (`fmt -check` + `validate`) and an OIDC-authenticated `push-images` matrix job pushing all 6 immutable git-SHA images to ECR when `vars.AWS_ACCOUNT_ID` is configured.
+  * Added three SHA-pinned manual workflows: `.github/workflows/deploy-staging.yml` (deploy + ECS stability wait + migrations + optional seed + smoke check), `.github/workflows/promote-prod.yml` (verifies target `image_tag` is live and healthy on staging before applying `production.tfvars`), and `.github/workflows/destroy.yml` (requires exact `destroy-<environment>` confirmation input).
+  * Authored the complete AWS deployment and operations runbook (`docs/deploy-to-aws.md`), linked it from `README.md` and `docs/repo.md`, and added automated workflow integrity tests (`tests/test_workflows.py`).
+* **Key Trade-Offs:**
+  * Gated `push-images` in `ci.yml` on `vars.AWS_ACCOUNT_ID != ''` so CI stays green on forks or pre-AWS-bootstrap pushes without requiring dummy secrets, while immediately enabling immutable ECR pushes once the account variable is set.

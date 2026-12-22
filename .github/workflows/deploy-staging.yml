@@ -1,0 +1,89 @@
+name: Deploy to Staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Immutable short git SHA pushed to ECR (defaults to current HEAD)"
+        required: false
+        type: string
+        default: ""
+      seed_demo_data:
+        description: "Run deterministic synthetic seeder and policy indexing after migrations"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: clearledger-deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging:
+    name: Deploy ClearLedger Staging
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Resolve image tag
+        id: tag
+        run: |
+          TAG="${{ inputs.image_tag }}"
+          if [[ -z "${TAG}" ]]; then
+            TAG="$(git rev-parse --short HEAD)"
+          fi
+          echo "value=${TAG}" >> "${GITHUB_OUTPUT}"
+
+      - name: Configure AWS credentials via OIDC (scoped deploy role)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/clearledger-github-deploy
+          aws-region: ${{ vars.AWS_REGION || 'us-east-2' }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.1"
+
+      - name: Apply staging Terraform environment
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+        run: bash scripts/aws/deploy.sh up staging "${{ steps.tag.outputs.value }}"
+
+      - name: Wait for staging ECS services to stabilize
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+        run: |
+          aws ecs wait services-stable \
+            --region "${AWS_REGION}" \
+            --cluster clearledger-staging \
+            --services \
+              clearledger-staging-api \
+              clearledger-staging-erp-mcp \
+              clearledger-staging-gateway \
+              clearledger-staging-worker \
+              clearledger-staging-web \
+              clearledger-staging-observability
+
+      - name: Run database migrations on staging
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+        run: bash scripts/aws/run-ecs-task.sh staging alembic upgrade head
+
+      - name: Seed synthetic dataset and index policies (optional)
+        if: ${{ inputs.seed_demo_data }}
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+        run: |
+          bash scripts/aws/run-ecs-task.sh staging python -m seed.generator --seed 42
+          bash scripts/aws/run-ecs-task.sh staging python -m clearledger_core.rag.ingest
+
+      - name: Run staging HTTPS smoke checks
+        run: bash scripts/aws/smoke.sh staging "${{ steps.tag.outputs.value }}"
