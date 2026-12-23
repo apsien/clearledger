@@ -16,10 +16,16 @@ variable "github_repo" {
   default     = "apsien/clearledger"
 }
 
+variable "github_repo_oidc_immutable" {
+  description = "Optional immutable GitHub OIDC owner@id/repo@id subject format emitted by GitHub Actions."
+  type        = string
+  default     = "apsien@364947778/clearledger@1508717557"
+}
+
 variable "create_github_oidc_provider" {
-  description = "Set true only if token.actions.githubusercontent.com does not already exist in the AWS account."
+  description = "Create token.actions.githubusercontent.com OIDC provider (set false if reusing an existing provider in the same AWS account)."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "ecr_keep_last_tagged_images" {
