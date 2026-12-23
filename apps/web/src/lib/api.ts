@@ -14,8 +14,27 @@ import type {
   UserProfile,
 } from "./types";
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:20800";
+declare global {
+  interface Window {
+    __CLEARLEDGER_CONFIG__?: {
+      apiUrl?: string;
+    };
+  }
+}
+
+export function getApiBaseUrl(): string {
+  if (typeof window !== "undefined") {
+    const runtimeUrl = window.__CLEARLEDGER_CONFIG__?.apiUrl;
+    if (runtimeUrl && runtimeUrl.trim()) {
+      return runtimeUrl.replace(/\/$/, "");
+    }
+  }
+  const env = process.env;
+  return (env["API_PUBLIC_URL"] || env["NEXT_PUBLIC_API_URL"] || "http://localhost:20800").replace(
+    /\/$/,
+    "",
+  );
+}
 
 export class ApiError extends Error {
   status: number;
@@ -41,7 +60,7 @@ async function requestJson<T>(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  const res = await fetch(`${getApiBaseUrl()}${path}`, {
     ...options,
     headers,
     cache: "no-store",
