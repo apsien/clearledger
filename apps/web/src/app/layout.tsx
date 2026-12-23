@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { AuthProvider } from "@/lib/auth";
 import "./globals.css";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "ClearLedger — Financial Reconciliation & Controls",
   description:
@@ -15,8 +17,19 @@ export default function RootLayout({
 }: Readonly<{
   children: ReactNode;
 }>) {
+  const env = process.env;
+  const runtimeApiUrl = (
+    env["API_PUBLIC_URL"] ||
+    env["NEXT_PUBLIC_API_URL"] ||
+    "http://localhost:20800"
+  ).replace(/\/$/, "");
+  const configScript = `window.__CLEARLEDGER_CONFIG__=${JSON.stringify({ apiUrl: runtimeApiUrl }).replace(/</g, "\\u003c")};`;
+
   return (
     <html lang="en">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: configScript }} />
+      </head>
       <body className="min-h-screen bg-slate-950 text-slate-100 antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>
