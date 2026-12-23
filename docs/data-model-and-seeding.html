@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClearLedger — Data Model &amp; Synthetic Seeding</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --indigo-border: #c7d2fe;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --rose-border: #fecdd3;
+      --sky: #0284c7;
+      --sky-soft: #f0f9ff;
+      --sky-border: #bae6fd;
+      --slate-dark: #0f172a;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-shell {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--slate-dark);
+      color: #e2e8f0;
+      padding: 28px 20px;
+      border-right: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: #6ee7b7;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 18px; font-weight: 700; color: #ffffff; }
+    .brand-title span { color: #34d399; }
+    .brand-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+    .nav-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #64748b;
+      margin: 0 0 8px 10px;
+    }
+    .nav-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-list a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+    .nav-list a:hover { background: #1e293b; color: #ffffff; }
+    .nav-num { font-size: 11px; font-weight: 700; color: #34d399; width: 18px; flex-shrink: 0; }
+    .sidebar-meta {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid #1e293b;
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+    .sidebar-meta strong { color: #e2e8f0; }
+
+    /* Main */
+    .main { max-width: 1200px; width: 100%; margin: 0 auto; padding: 40px 44px 80px; }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #312e81 100%);
+      color: #f8fafc;
+      border-radius: 18px;
+      padding: 36px 40px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 36px;
+    }
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .hero h1 { margin: 0 0 12px; font-size: 30px; font-weight: 800; letter-spacing: -0.025em; }
+    .hero p { margin: 0; font-size: 15px; color: #e2e8f0; max-width: 860px; }
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+    .hero-stat {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .hero-stat .val { font-size: 20px; font-weight: 800; color: #34d399; line-height: 1.1; }
+    .hero-stat .lbl { font-size: 12px; color: #e2e8f0; margin-top: 4px; }
+
+    section { margin-bottom: 44px; scroll-margin-top: 24px; }
+    .section-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+    .section-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+    h2 { margin: 0; font-size: 22px; font-weight: 750; letter-spacing: -0.02em; }
+    h3 { margin: 20px 0 10px; font-size: 16px; font-weight: 700; }
+    .section-intro { margin: 0 0 20px; color: var(--text-muted); font-size: 14.5px; max-width: 900px; }
+
+    .diagram-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px 16px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+    .diagram-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .diagram-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.5px; color: var(--text-muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .diagram-wrap {
+      width: 100%;
+      overflow-x: auto;
+      cursor: zoom-in;
+      border-radius: 10px;
+      transition: box-shadow 0.15s ease;
+    }
+    .diagram-wrap:hover { box-shadow: 0 0 0 2px var(--emerald-border); }
+    .diagram-wrap svg { display: block; width: 100%; height: auto; min-width: 820px; }
+    .diagram-caption {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--text-subtle);
+      background: var(--surface-alt);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    .enlarge-btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      border-radius: 7px;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+    .enlarge-btn:hover { background: var(--emerald); color: #ffffff; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card h3 { margin: 0 0 8px; font-size: 15px; }
+    .card p { margin: 0; font-size: 13.5px; color: var(--text-muted); }
+    .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-bottom: 10px; }
+    .pill-emerald { background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-border); }
+    .pill-amber   { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+    .pill-rose    { background: var(--rose-soft); color: var(--rose); border: 1px solid var(--rose-border); }
+
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead { background: var(--surface-alt); }
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1.5px 5px;
+      border-radius: 5px;
+    }
+    .callout {
+      border-left: 4px solid var(--emerald);
+      background: var(--emerald-soft);
+      border-radius: 0 10px 10px 0;
+      padding: 14px 18px;
+      font-size: 13.5px;
+      color: #064e3b;
+      margin: 16px 0;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-panel {
+      background: #ffffff;
+      border-radius: 16px;
+      width: 95vw;
+      max-width: 1500px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+    .lightbox-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    .lightbox-title { font-size: 14px; font-weight: 700; }
+    .lightbox-controls { display: flex; gap: 6px; }
+    .lb-btn {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      cursor: pointer;
+    }
+    .lb-btn:hover { background: var(--surface-alt); }
+    .lb-close { background: var(--slate-dark); color: #ffffff; border-color: var(--slate-dark); }
+    .lightbox-body { flex: 1; overflow: auto; padding: 24px; display: flex; justify-content: center; }
+    .lightbox-stage { width: 100%; transition: width 0.15s ease; }
+    .lightbox-stage svg { display: block; width: 100%; height: auto; }
+
+    @media (max-width: 980px) {
+      .page-shell { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; }
+      .main { padding: 24px 18px 60px; }
+      .hero-stats, .grid-3 { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .sidebar { display: none; }
+      .page-shell { grid-template-columns: 1fr; }
+      .main { max-width: 100%; padding: 0; }
+      .diagram-card, .card, .table-card { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">CL</div>
+        <div>
+          <div class="brand-title">Clear<span>Ledger</span></div>
+          <div class="brand-sub">Data Model &amp; Seeding Guide</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-label">Sections</div>
+        <ul class="nav-list">
+          <li><a href="#overview"><span class="nav-num">01</span>Four-Schema Overview</a></li>
+          <li><a href="#customer-erd"><span class="nav-num">02</span>Customer Stand-In ERD</a></li>
+          <li><a href="#clearledger-erd"><span class="nav-num">03</span>ClearLedger Schema ERD</a></li>
+          <li><a href="#good-vs-bad"><span class="nav-num">04</span>Good vs. Bad Datasets</a></li>
+          <li><a href="#pdfs-artifacts"><span class="nav-num">05</span>PDFs, Emails &amp; Artifacts</a></li>
+          <li><a href="#lifecycle"><span class="nav-num">06</span>Generation &amp; Extensibility</a></li>
+        </ul>
+      </div>
+
+      <div class="sidebar-meta">
+        <strong>Baseline Seed (SEED=42)</strong><br />
+        4 PostgreSQL schemas · 22 tables · 105 invoices (75 Good + 20 Operational + 10 Adversarial) · 10 policy/MSA docs · 8 PDFs (digital &amp; scanned) · 1 `.eml` wire remittance.
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="hero">
+        <div class="hero-eyebrow">Database Architecture &amp; Synthetic Test Data</div>
+        <h1>ClearLedger Data Model &amp; Seeding Guide</h1>
+        <p>
+          ClearLedger separates its own operational, Retrieval-Augmented Generation (RAG), and audit tables (<code>clearledger</code> schema) from three simulated upstream customer systems (<code>procurement</code>, <code>subledger</code>, and <code>bank</code>) with zero cross-schema foreign keys. All monetary values use exact <code>NUMERIC(18, 4)</code> decimal columns and are scoped by legal entity (<code>US-HQ</code> in USD, <code>EU-SUB</code> in EUR).
+        </p>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <div class="val">4 Schemas</div>
+            <div class="lbl">22 PostgreSQL tables with strict ownership separation</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">75 Good</div>
+            <div class="lbl">Clean invoices matching deterministically (NO LLM)</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">20 Operational</div>
+            <div class="lbl">Variances, FX, partial receipts, credits &amp; lump-sum wires</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">10 Adversarial</div>
+            <div class="lbl">Duplicates, structuring, bank-change &amp; prompt-injection traps</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- SECTION 1: OVERVIEW -->
+      <section id="overview">
+        <div class="section-header">
+          <span class="section-badge">01 · Overview</span>
+          <h2>Four-Schema Architecture &amp; S3 Artifact Storage</h2>
+        </div>
+        <p class="section-intro">
+          Keeping customer stand-in tables in separate PostgreSQL schemas — with zero foreign keys pointing from <code>clearledger</code> into <code>procurement</code>, <code>subledger</code>, or <code>bank</code> — ensures ClearLedger interacts with customer systems strictly through <code>erp-mcp</code> adapters and links records logically by UUID and <code>entity_code</code>.
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Diagram 1 — Four PostgreSQL Schemas, Ownership Boundary &amp; Private S3 Store</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#d97706;"></span>Simulated Customer Schemas (13 Tables)</span>
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>ClearLedger-Owned Schema (9 Tables)</span>
+              <span class="legend-item"><span class="dot" style="background:#4f46e5;"></span>Encrypted S3 Object Storage</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Four-schema overview and S3 storage diagram">
+              <defs>
+                <marker id="dm1-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+                </marker>
+                <marker id="dm1-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5"/>
+                </marker>
+              </defs>
+
+              <!-- LEFT: 3 CUSTOMER STAND-IN SCHEMAS -->
+              <rect x="14" y="14" width="380" height="322" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+              <text x="30" y="38" font-size="11.5" font-weight="800" fill="#92400e">SIMULATED CUSTOMER SYSTEMS (13 TABLES)</text>
+
+              <rect x="30" y="52" width="348" height="84" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.3"/>
+              <text x="44" y="73" font-size="11.5" font-weight="800" fill="#92400e">procurement (6 tables · SAP-Style)</text>
+              <text x="44" y="92" font-size="10.5" fill="#1e293b">entities · vendors · purchase_orders</text>
+              <text x="44" y="109" font-size="10.5" fill="#1e293b">po_line_items · goods_receipts · gr_line_items</text>
+              <text x="44" y="126" font-size="9.5" font-weight="600" fill="#92400e">Entity caps &amp; vendor bank_updated_at timestamps</text>
+
+              <rect x="30" y="148" width="348" height="84" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.3"/>
+              <text x="44" y="169" font-size="11.5" font-weight="800" fill="#92400e">subledger (6 tables · NetSuite-Style)</text>
+              <text x="44" y="188" font-size="10.5" fill="#1e293b">gl_accounts · fiscal_periods · fx_rates</text>
+              <text x="44" y="205" font-size="10.5" fill="#1e293b">invoices · invoice_line_items · credit_memos</text>
+              <text x="44" y="222" font-size="9.5" font-weight="600" fill="#92400e">source_s3_key links invoices to S3 PDFs</text>
+
+              <rect x="30" y="244" width="348" height="76" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.3"/>
+              <text x="44" y="266" font-size="11.5" font-weight="800" fill="#92400e">bank (1 table · Settlement Feed)</text>
+              <text x="44" y="286" font-size="10.5" fill="#1e293b">bank_transactions (wires &amp; SEPA transfers)</text>
+              <text x="44" y="305" font-size="9.5" font-weight="600" fill="#92400e">remittance_s3_key links lump-sum .eml advices</text>
+
+              <!-- CENTER: LOGICAL BOUNDARY -->
+              <rect x="418" y="88" width="136" height="174" rx="12" fill="#0f172a"/>
+              <text x="486" y="122" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Zero Cross-Schema</text>
+              <text x="486" y="140" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Foreign Keys</text>
+              <text font-weight="500" x="486" y="168" text-anchor="middle" font-size="10" fill="#ffffff">Logical links via:</text>
+              <text font-weight="500" x="486" y="186" text-anchor="middle" font-size="10" fill="#ffffff">entity_code</text>
+              <text font-weight="500" x="486" y="202" text-anchor="middle" font-size="10" fill="#ffffff">invoice_id</text>
+              <text font-weight="500" x="486" y="218" text-anchor="middle" font-size="10" fill="#ffffff">bank_tx_id</text>
+              <text font-weight="500" x="486" y="244" text-anchor="middle" font-size="9.5" fill="#ffffff">via erp-mcp tools</text>
+
+              <line x1="394" y1="175" x2="416" y2="175" stroke="#d97706" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#dm1-amber)"/>
+              <line x1="554" y1="175" x2="576" y2="175" stroke="#d97706" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#dm1-amber)"/>
+
+              <!-- RIGHT: CLEARLEDGER SCHEMA + S3 -->
+              <rect x="578" y="14" width="528" height="202" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/>
+              <text x="594" y="38" font-size="11.5" font-weight="800" fill="#065f46">CLEARLEDGER-OWNED SCHEMA (9 TABLES + CHECKPOINTS)</text>
+
+              <rect x="594" y="52" width="242" height="72" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.3"/>
+              <text x="608" y="73" font-size="11" font-weight="700" fill="#065f46">RAG Policy &amp; Contract Store</text>
+              <text x="608" y="92" font-size="10" fill="#1e293b">policy_documents · document_chunks</text>
+              <text x="608" y="109" font-size="9.5" font-weight="600" fill="#065f46">vector(1024) HNSW + GIN indexes</text>
+
+              <rect x="848" y="52" width="242" height="72" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.3"/>
+              <text x="862" y="73" font-size="11" font-weight="700" fill="#065f46">Reconciliation &amp; Exceptions</text>
+              <text x="862" y="92" font-size="10" fill="#1e293b">reconciliation_runs · exceptions</text>
+              <text x="862" y="109" font-size="9.5" font-weight="600" fill="#065f46">LangGraph durable checkpoints</text>
+
+              <rect x="594" y="134" width="242" height="68" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.3"/>
+              <text x="608" y="155" font-size="11" font-weight="700" fill="#065f46">Accounting &amp; Disputes</text>
+              <text x="608" y="173" font-size="10" fill="#1e293b">journal_entries · journal_entry_lines</text>
+              <text x="608" y="189" font-size="9.5" font-weight="600" fill="#065f46">dispute_memos · DB SoD constraint</text>
+
+              <rect x="848" y="134" width="242" height="68" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.3"/>
+              <text x="862" y="155" font-size="11" font-weight="700" fill="#065f46">Audit &amp; Parallel Rollout</text>
+              <text x="862" y="173" font-size="10" fill="#1e293b">audit_events · shadow_comparisons</text>
+              <text x="862" y="189" font-size="9.5" font-weight="600" fill="#065f46">SHA-256 hashes &amp; $0.00 leakage</text>
+
+              <!-- S3 BOTTOM RIGHT -->
+              <rect x="578" y="232" width="528" height="104" rx="12" fill="#4f46e5"/>
+              <text x="594" y="258" font-size="12" font-weight="800" fill="#ffffff">ENCRYPTED S3 BUCKET (UNSTRUCTURED DOCUMENTS &amp; AUDIT ARCHIVES)</text>
+              <text font-weight="500" x="594" y="281" font-size="10.5" fill="#ffffff">• invoices/*.pdf (digital &amp; grainy scanned)   • remittances/*.eml (lump-sum wires)</text>
+              <text font-weight="500" x="594" y="301" font-size="10.5" fill="#ffffff">• policies/*.txt (corporate GAAP &amp; vendor MSAs)   • audit-bundles/*.json (SHA-256 SOX)</text>
+              <text font-weight="500" x="594" y="321" font-size="10" fill="#ffffff">Private bucket · TLS only · Versioning enabled · 7-year Governance Lock in production</text>
+
+              <line x1="842" y1="216" x2="842" y2="230" stroke="#4f46e5" stroke-width="2" marker-end="url(#dm1-indigo)"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: CUSTOMER STAND-IN ERD -->
+      <section id="customer-erd">
+        <div class="section-header">
+          <span class="section-badge">02 · Upstream Tables</span>
+          <h2>Entity-Relationship Diagram — Simulated Customer Systems</h2>
+        </div>
+        <p class="section-intro">
+          Solid arrows represent PostgreSQL foreign-key constraints (<code>PK → FK</code>) within each schema; dashed arrows represent logical cross-system links matched by ClearLedger during reconciliation (such as matching an invoice's <code>po_number</code> to a purchase order, or matching a bank wire to one or more invoices).
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Diagram 2 — Customer Stand-In Tables ERD (procurement, subledger, bank)</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#d97706;"></span>procurement (6 Tables)</span>
+              <span class="legend-item"><span class="dot" style="background:#0284c7;"></span>subledger (6 Tables)</span>
+              <span class="legend-item"><span class="dot" style="background:#4f46e5;"></span>bank (1 Table)</span>
+              <span class="legend-item">Solid = Foreign Key · Dashed = Logical Match</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 490" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Customer stand-in schemas ERD">
+              <defs>
+                <marker id="erd1-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+                </marker>
+                <marker id="erd1-sky" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+                </marker>
+                <marker id="erd1-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+                </marker>
+              </defs>
+
+              <!-- BAND 1: PROCUREMENT SCHEMA -->
+              <rect x="14" y="14" width="1092" height="202" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.4"/>
+              <text x="30" y="35" font-size="11" font-weight="800" fill="#92400e">SCHEMA: procurement (SAP-STYLE PROCUREMENT ERP)</text>
+
+              <!-- entities -->
+              <rect x="30" y="48" width="210" height="72" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.4"/>
+              <rect x="30" y="48" width="210" height="24" rx="8" fill="#d97706"/>
+              <text x="135" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">entities</text>
+              <text x="42" y="88" font-size="10" font-weight="700" fill="#0f172a">PK entity_code</text>
+              <text x="42" y="104" font-size="9.5" fill="#1e293b">base_currency · auto/clerk caps</text>
+
+              <!-- vendors -->
+              <rect x="30" y="132" width="210" height="72" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.4"/>
+              <rect x="30" y="132" width="210" height="24" rx="8" fill="#d97706"/>
+              <text x="135" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">vendors</text>
+              <text x="42" y="172" font-size="10" font-weight="700" fill="#0f172a">PK vendor_id · vendor_code</text>
+              <text x="42" y="188" font-size="9.5" fill="#1e293b">status · bank_updated_at</text>
+
+              <!-- purchase_orders -->
+              <rect x="292" y="76" width="230" height="96" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/>
+              <rect x="292" y="76" width="230" height="24" rx="8" fill="#d97706"/>
+              <text x="407" y="92" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">purchase_orders</text>
+              <text x="304" y="116" font-size="10" font-weight="700" fill="#0f172a">PK po_id · UQ po_number</text>
+              <text x="304" y="132" font-size="9.5" fill="#1e293b">FK entity_code · FK vendor_id</text>
+              <text x="304" y="148" font-size="9.5" fill="#1e293b">currency_code · total_amount</text>
+              <text x="304" y="164" font-size="9.5" fill="#1e293b">order_date · status</text>
+
+              <!-- po_line_items -->
+              <rect x="576" y="48" width="224" height="74" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.4"/>
+              <rect x="576" y="48" width="224" height="24" rx="8" fill="#d97706"/>
+              <text x="688" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">po_line_items</text>
+              <text x="588" y="88" font-size="10" font-weight="700" fill="#0f172a">PK po_line_id · FK po_id</text>
+              <text x="588" y="104" font-size="9.5" fill="#1e293b">sku · qty_ordered · unit_price</text>
+
+              <!-- goods_receipts -->
+              <rect x="576" y="132" width="224" height="72" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.4"/>
+              <rect x="576" y="132" width="224" height="24" rx="8" fill="#d97706"/>
+              <text x="688" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">goods_receipts</text>
+              <text x="588" y="172" font-size="10" font-weight="700" fill="#0f172a">PK gr_id · FK po_id · entity</text>
+              <text x="588" y="188" font-size="9.5" fill="#1e293b">gr_number · received_date</text>
+
+              <!-- gr_line_items -->
+              <rect x="854" y="86" width="234" height="78" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.4"/>
+              <rect x="854" y="86" width="234" height="24" rx="8" fill="#d97706"/>
+              <text x="971" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">gr_line_items</text>
+              <text x="866" y="126" font-size="10" font-weight="700" fill="#0f172a">PK gr_line_id</text>
+              <text x="866" y="142" font-size="9.5" fill="#1e293b">FK gr_id · FK po_line_id</text>
+              <text x="866" y="156" font-size="9.5" fill="#1e293b">sku · qty_received</text>
+
+              <!-- Procurement FKs -->
+              <path d="M 240 84 L 266 84 L 266 112 L 290 112" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#erd1-amber)"/>
+              <path d="M 240 168 L 266 168 L 266 140 L 290 140" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#erd1-amber)"/>
+              <path d="M 522 108 L 548 108 L 548 84 L 574 84" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#erd1-amber)"/>
+              <path d="M 522 142 L 548 142 L 548 168 L 574 168" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#erd1-amber)"/>
+              <path d="M 800 84 L 826 84 L 826 114 L 852 114" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#erd1-amber)"/>
+              <path d="M 800 168 L 826 168 L 826 138 L 852 138" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#erd1-amber)"/>
+
+              <!-- BAND 2: SUBLEDGER SCHEMA (BOTTOM LEFT) -->
+              <rect x="14" y="236" width="768" height="240" rx="12" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.4"/>
+              <text x="30" y="257" font-size="11" font-weight="800" fill="#0c4a6e">SCHEMA: subledger (NETSUITE-STYLE AP/AR SUBLEDGER)</text>
+
+              <!-- invoices -->
+              <rect x="30" y="272" width="234" height="106" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
+              <rect x="30" y="272" width="234" height="24" rx="8" fill="#0284c7"/>
+              <text x="147" y="288" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">invoices</text>
+              <text x="42" y="312" font-size="10" font-weight="700" fill="#0f172a">PK invoice_id · invoice_number</text>
+              <text x="42" y="328" font-size="9.5" fill="#1e293b">entity_code · vendor_id · po_num</text>
+              <text x="42" y="344" font-size="9.5" fill="#1e293b">invoice_date · total · status</text>
+              <text x="42" y="360" font-size="9.5" fill="#0c4a6e">source_s3_key (PDF in S3)</text>
+
+              <!-- invoice_line_items -->
+              <rect x="308" y="272" width="214" height="82" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.4"/>
+              <rect x="308" y="272" width="214" height="24" rx="8" fill="#0284c7"/>
+              <text x="415" y="288" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">invoice_line_items</text>
+              <text x="320" y="312" font-size="10" font-weight="700" fill="#0f172a">PK invoice_line_id</text>
+              <text x="320" y="328" font-size="9.5" fill="#1e293b">FK invoice_id · FK gl_acct</text>
+              <text x="320" y="344" font-size="9.5" fill="#1e293b">sku · qty · unit_price · tax</text>
+
+              <!-- credit_memos -->
+              <rect x="308" y="368" width="214" height="82" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.4"/>
+              <rect x="308" y="368" width="214" height="24" rx="8" fill="#0284c7"/>
+              <text x="415" y="384" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">credit_memos</text>
+              <text x="320" y="408" font-size="10" font-weight="700" fill="#0f172a">PK credit_memo_id</text>
+              <text x="320" y="424" font-size="9.5" fill="#1e293b">FK linked_invoice_id</text>
+              <text x="320" y="440" font-size="9.5" fill="#1e293b">amount · currency · status</text>
+
+              <!-- gl_accounts -->
+              <rect x="556" y="272" width="210" height="60" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.3"/>
+              <rect x="556" y="272" width="210" height="22" rx="8" fill="#0369a1"/>
+              <text x="661" y="287" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">gl_accounts</text>
+              <text x="568" y="309" font-size="9.5" font-weight="700" fill="#0f172a">PK account_code · is_active</text>
+              <text x="568" y="323" font-size="9.5" fill="#1e293b">account_type (expense/AP)</text>
+
+              <!-- fiscal_periods -->
+              <rect x="556" y="342" width="210" height="58" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.3"/>
+              <rect x="556" y="342" width="210" height="22" rx="8" fill="#0369a1"/>
+              <text x="661" y="357" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">fiscal_periods</text>
+              <text x="568" y="378" font-size="9.5" font-weight="700" fill="#0f172a">PK period_id · entity_code</text>
+              <text x="568" y="392" font-size="9.5" fill="#1e293b">period_code · status (open/closed)</text>
+
+              <!-- fx_rates -->
+              <rect x="556" y="408" width="210" height="56" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.3"/>
+              <rect x="556" y="408" width="210" height="22" rx="8" fill="#0369a1"/>
+              <text x="661" y="423" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">fx_rates</text>
+              <text x="568" y="444" font-size="9.5" font-weight="700" fill="#0f172a">PK fx_rate_id · rate_date</text>
+              <text x="568" y="458" font-size="9.5" fill="#1e293b">base/quote · NUMERIC(18,8)</text>
+
+              <!-- Subledger FKs -->
+              <line x1="264" y1="312" x2="306" y2="312" stroke="#0284c7" stroke-width="1.8" marker-end="url(#erd1-sky)"/>
+              <path d="M 264 352 L 286 352 L 286 410 L 306 410" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#erd1-sky)"/>
+              <line x1="556" y1="302" x2="524" y2="302" stroke="#0284c7" stroke-width="1.8" marker-end="url(#erd1-sky)"/>
+
+              <!-- BAND 3: BANK SCHEMA (BOTTOM RIGHT) -->
+              <rect x="802" y="236" width="304" height="240" rx="12" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.4"/>
+              <text x="818" y="257" font-size="11" font-weight="800" fill="#3730a3">SCHEMA: bank (BANK FEED)</text>
+
+              <rect x="818" y="276" width="272" height="148" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+              <rect x="818" y="276" width="272" height="24" rx="8" fill="#4f46e5"/>
+              <text x="954" y="292" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">bank_transactions</text>
+              <text x="830" y="318" font-size="10" font-weight="700" fill="#0f172a">PK bank_tx_id · UQ bank_ref</text>
+              <text x="830" y="336" font-size="9.5" fill="#1e293b">entity_code · value_date</text>
+              <text x="830" y="354" font-size="9.5" fill="#1e293b">amount · currency_code · counterparty</text>
+              <text x="830" y="372" font-size="9.5" fill="#1e293b">reference_text · matched_invoice_id</text>
+              <text x="830" y="390" font-size="9.5" fill="#3730a3">remittance_s3_key (.eml in S3)</text>
+              <text x="830" y="408" font-size="9.5" fill="#1e293b">status (unmatched / reconciled)</text>
+
+              <!-- Logical cross-schema links -->
+              <path d="M 147 272 L 147 226 L 407 226 L 407 174" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#erd1-slate)"/>
+              <text x="277" y="221" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1e293b">Logical match (po_number &amp; vendor_id)</text>
+
+              <path d="M 818 446 L 147 446 L 147 380" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#erd1-slate)"/>
+              <text x="482" y="464" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1e293b">Logical settlement match (matched_invoice_id or lump-sum .eml allocation)</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: CLEARLEDGER SCHEMA ERD -->
+      <section id="clearledger-erd">
+        <div class="section-header">
+          <span class="section-badge">03 · ClearLedger Tables</span>
+          <h2>Entity-Relationship Diagram — ClearLedger-Owned Schema</h2>
+        </div>
+        <p class="section-intro">
+          All nine ClearLedger-owned tables live in the <code>clearledger</code> schema alongside LangGraph's durable checkpoint tables. Notice how critical accounting controls — such as Segregation of Duties (<code>approved_by &lt;&gt; created_by</code>) and positive one-sided debit/credit lines — are enforced directly inside PostgreSQL constraints.
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Diagram 3 — ClearLedger Schema ERD (9 Tables, Foreign Keys &amp; DB Controls)</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#4f46e5;"></span>RAG Policy &amp; Contract Tables</span>
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>Reconciliation &amp; Accounting Tables</span>
+              <span class="legend-item"><span class="dot" style="background:#e11d48;"></span>Audit &amp; Parallel Rollout Tables</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 455" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ClearLedger-owned schema ERD">
+              <defs>
+                <marker id="erd2-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5"/>
+                </marker>
+                <marker id="erd2-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+                </marker>
+                <marker id="erd2-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+                </marker>
+              </defs>
+
+              <!-- TOP BAND: RAG TABLES -->
+              <rect x="14" y="14" width="1092" height="122" rx="12" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.4"/>
+              <text x="30" y="34" font-size="11" font-weight="800" fill="#3730a3">TEMPORAL HYBRID RAG CORPUS (2 TABLES)</text>
+
+              <rect x="30" y="46" width="460" height="76" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="1.4"/>
+              <rect x="30" y="46" width="460" height="24" rx="8" fill="#4f46e5"/>
+              <text x="260" y="62" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">policy_documents</text>
+              <text x="44" y="86" font-size="10" font-weight="700" fill="#0f172a">PK doc_id · doc_type · version · entity_code · vendor_id</text>
+              <text x="44" y="102" font-size="9.5" fill="#1e293b">effective_from · effective_to (CHECK to &gt;= from) · s3_key</text>
+
+              <rect x="556" y="46" width="532" height="76" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="1.4"/>
+              <rect x="556" y="46" width="532" height="24" rx="8" fill="#4f46e5"/>
+              <text x="822" y="62" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">document_chunks</text>
+              <text x="570" y="86" font-size="10" font-weight="700" fill="#0f172a">PK chunk_id · FK doc_id (CASCADE) · section_ref · content</text>
+              <text x="570" y="102" font-size="9.5" fill="#3730a3">embedding vector(1024) [HNSW] · search_tsv [GIN] · pg_trgm [GIN]</text>
+
+              <line x1="490" y1="84" x2="554" y2="84" stroke="#4f46e5" stroke-width="2" marker-end="url(#erd2-indigo)"/>
+              <text x="522" y="77" text-anchor="middle" font-size="9.5" font-weight="700" fill="#3730a3">1 : N</text>
+
+              <!-- BOTTOM BAND: RECONCILIATION, ACCOUNTING & AUDIT -->
+              <rect x="14" y="154" width="1092" height="288" rx="12" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.4"/>
+              <text x="30" y="175" font-size="11" font-weight="800" fill="#065f46">RECONCILIATION, CONTROLS, AUDIT &amp; PARALLEL ROLLOUT (7 TABLES)</text>
+
+              <!-- reconciliation_runs -->
+              <rect x="30" y="246" width="210" height="104" rx="8" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>
+              <rect x="30" y="246" width="210" height="24" rx="8" fill="#059669"/>
+              <text x="135" y="262" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">reconciliation_runs</text>
+              <text x="42" y="286" font-size="10" font-weight="700" fill="#0f172a">PK run_id · entity_code</text>
+              <text x="42" y="303" font-size="9.5" fill="#1e293b">run_mode · graph_version</text>
+              <text x="42" y="320" font-size="9.5" fill="#1e293b">status · started / completed</text>
+              <text x="42" y="337" font-size="9.5" fill="#1e293b">stats_json (counts, cost)</text>
+
+              <!-- reconciliation_exceptions -->
+              <rect x="288" y="216" width="256" height="164" rx="8" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
+              <rect x="288" y="216" width="256" height="26" rx="8" fill="#065f46"/>
+              <text x="416" y="233" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">reconciliation_exceptions</text>
+              <text x="300" y="258" font-size="10" font-weight="700" fill="#0f172a">PK exception_id · FK run_id</text>
+              <text x="300" y="276" font-size="9.5" fill="#1e293b">entity_code · invoice_id · bank_tx_id</text>
+              <text x="300" y="294" font-size="9.5" fill="#1e293b">exception_type · variance_amount</text>
+              <text x="300" y="312" font-size="9.5" fill="#1e293b">status · rollout_mode</text>
+              <text x="300" y="330" font-size="9.5" fill="#065f46">UQ langgraph_thread_id (HITL)</text>
+              <text x="300" y="348" font-size="9.5" fill="#1e293b">resolution_json (proposal, citations,</text>
+              <text x="300" y="364" font-size="9.5" fill="#1e293b">control_verdict, s3_bundle_key)</text>
+
+              <!-- journal_entries -->
+              <rect x="598" y="188" width="234" height="86" rx="8" fill="#ffffff" stroke="#059669" stroke-width="1.4"/>
+              <rect x="598" y="188" width="234" height="24" rx="8" fill="#059669"/>
+              <text x="715" y="204" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">journal_entries</text>
+              <text x="610" y="228" font-size="10" font-weight="700" fill="#0f172a">PK je_id · FK exception_id</text>
+              <text x="610" y="244" font-size="9.5" fill="#1e293b">entity · period · created_by</text>
+              <text x="610" y="260" font-size="9.5" font-weight="700" fill="#be123c">CHECK approved_by ≠ created_by</text>
+
+              <!-- journal_entry_lines -->
+              <rect x="866" y="188" width="222" height="86" rx="8" fill="#ffffff" stroke="#059669" stroke-width="1.4"/>
+              <rect x="866" y="188" width="222" height="24" rx="8" fill="#059669"/>
+              <text x="977" y="204" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">journal_entry_lines</text>
+              <text x="878" y="228" font-size="10" font-weight="700" fill="#0f172a">PK je_line_id · FK je_id</text>
+              <text x="878" y="244" font-size="9.5" fill="#1e293b">gl_account_code · debit · credit</text>
+              <text x="878" y="260" font-size="9.5" font-weight="700" fill="#065f46">CHECK one-sided positive line</text>
+
+              <!-- dispute_memos -->
+              <rect x="598" y="286" width="234" height="66" rx="8" fill="#ffffff" stroke="#059669" stroke-width="1.4"/>
+              <rect x="598" y="286" width="234" height="22" rx="8" fill="#059669"/>
+              <text x="715" y="301" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">dispute_memos</text>
+              <text x="610" y="323" font-size="9.5" font-weight="700" fill="#0f172a">PK memo_id · FK exception_id</text>
+              <text x="610" y="339" font-size="9.5" fill="#1e293b">vendor_id · subject · body_md</text>
+
+              <!-- audit_events -->
+              <rect x="598" y="362" width="234" height="68" rx="8" fill="#fff1f2" stroke="#e11d48" stroke-width="1.4"/>
+              <rect x="598" y="362" width="234" height="22" rx="8" fill="#e11d48"/>
+              <text x="715" y="377" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">audit_events (Immutable)</text>
+              <text x="610" y="399" font-size="9.5" font-weight="700" fill="#0f172a">PK event_id · FK exception_id</text>
+              <text x="610" y="415" font-size="9.5" fill="#881337">actor · evidence_hash · s3_key</text>
+
+              <!-- shadow_comparisons -->
+              <rect x="866" y="322" width="222" height="108" rx="8" fill="#fff1f2" stroke="#e11d48" stroke-width="1.4"/>
+              <rect x="866" y="322" width="222" height="22" rx="8" fill="#e11d48"/>
+              <text x="977" y="337" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">shadow_comparisons</text>
+              <text x="878" y="359" font-size="9.5" font-weight="700" fill="#0f172a">PK comparison_id</text>
+              <text x="878" y="375" font-size="9.5" fill="#1e293b">FK exception_id</text>
+              <text x="878" y="391" font-size="9.5" fill="#1e293b">decision_match · gl_exact_match</text>
+              <text x="878" y="407" font-size="9.5" font-weight="700" fill="#be123c">dollar_leakage ($0.00 gate)</text>
+              <text x="878" y="422" font-size="9.5" fill="#1e293b">cost &amp; latency deltas</text>
+
+              <!-- ClearLedger FK Arrows -->
+              <line x1="240" y1="298" x2="286" y2="298" stroke="#059669" stroke-width="2" marker-end="url(#erd2-emerald)"/>
+              <path d="M 544 260 L 570 260 L 570 231 L 596 231" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#erd2-emerald)"/>
+              <line x1="832" y1="231" x2="864" y2="231" stroke="#059669" stroke-width="1.8" marker-end="url(#erd2-emerald)"/>
+              <path d="M 544 300 L 570 300 L 570 319 L 596 319" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#erd2-emerald)"/>
+              <path d="M 544 340 L 570 340 L 570 396 L 596 396" fill="none" stroke="#e11d48" stroke-width="1.8" marker-end="url(#erd2-rose)"/>
+              <path d="M 544 360 L 560 360 L 560 436 L 850 436 L 850 376 L 864 376" fill="none" stroke="#e11d48" stroke-width="1.6" marker-end="url(#erd2-rose)"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: GOOD VS BAD DATASETS -->
+      <section id="good-vs-bad">
+        <div class="section-header">
+          <span class="section-badge">04 · Seeded Baseline</span>
+          <h2>Good Data vs. Operational Exceptions vs. Adversarial Traps</h2>
+        </div>
+        <p class="section-intro">
+          Running <code>make seed</code> (<code>SEED=42</code>) populates a deterministic mini-company with 2 legal entities (<code>US-HQ</code> USD, <code>EU-SUB</code> EUR), 8 vendors, 12 GL accounts, 8 fiscal periods, 10 policy/contract docs, 105 invoices, 2 credit memos, and 80 bank settlements across three categories:
+        </p>
+
+        <div class="grid-3">
+          <div class="card">
+            <span class="pill pill-emerald">75 Invoices · Fast Path (NO LLM)</span>
+            <h3>Good Data (Clean Baseline)</h3>
+            <p>
+              35 exact 3-way USD matches (<code>US-HQ</code>), 20 exact 3-way EUR matches (<code>EU-SUB</code>), 15 clean 2-way service invoices (no goods receipt needed), and 5 penny-rounding matches (<code>≤ $0.05</code>). All 75 reconcile synchronously at $0 AI cost.
+            </p>
+          </div>
+          <div class="card">
+            <span class="pill pill-amber">18 Scenarios · 20 Invoices</span>
+            <h3>Operational Exceptions</h3>
+            <p>
+              Realistic, non-fraudulent accounting variances (<code>OP-01</code>–<code>OP-18</code>): price variances inside/above tolerance, partial &amp; multi-GR receipts, multi-PO invoices, freight/tax surcharges, ECB FX timing differences, credit memos, <code>2/10 Net 30</code> discounts, lump-sum wire remittances, H1/H2 temporal contract checks, non-PO <code>&gt; $2,500</code>, and closed fiscal periods.
+            </p>
+          </div>
+          <div class="card">
+            <span class="pill pill-rose">7 Scenarios · 10 Invoices</span>
+            <h3>Adversarial &amp; Fraud Traps</h3>
+            <p>
+              Security &amp; control red-team traps (<code>ADV-01</code>–<code>ADV-07</code>): exact &amp; near duplicates, split-invoice structuring below clerk cap, 36-hour vendor bank-account change hold, prompt injection embedded inside a grainy scanned PDF, suspended vendor billing, and inactive GL coding. <strong>Must have $0.00 leakage.</strong>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: PDFS, EMAILS & ARTIFACTS -->
+      <section id="pdfs-artifacts">
+        <div class="section-header">
+          <span class="section-badge">05 · Unstructured Artifacts</span>
+          <h2>Generated Invoice PDFs, Remittance Emails &amp; S3 Artifacts</h2>
+        </div>
+        <p class="section-intro">
+          <code>seed/pdf_builder.py</code> generates realistic vendor invoice PDFs in two formats: clean <strong>digital PDFs</strong> (selectable text) and <strong>cloudy, skewed, grainy scanned PDFs</strong> (image-only JPEG layers with zero selectable text to exercise OCR/Vision parsing).
+        </p>
+
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Scenario / Source</th>
+                <th>Format / Style</th>
+                <th>S3 Key Pattern</th>
+                <th>What It Contains &amp; Tests</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>OP-01</code>, <code>OP-03</code>, <code>OP-05</code>, <code>OP-12</code></td>
+                <td><code>digital</code> PDF</td>
+                <td><code>invoices/2026-10/INV-2026-*.pdf</code></td>
+                <td>Overbilled GPU unit rate, partial-receipt overbilling, freight above $250 H2 cap, and temporal H1 vs. H2 contract lookup.</td>
+              </tr>
+              <tr>
+                <td><code>OP-04</code>, <code>OP-13</code></td>
+                <td><code>scanned</code> PDF</td>
+                <td><code>invoices/2026-10/INV-2026-*.pdf</code></td>
+                <td>Cloudy/grainy image-only scans covering multi-PO consolidation (<code>PO-2026-104</code> + <code>105</code>) and a $6,200 non-PO invoice.</td>
+              </tr>
+              <tr>
+                <td><code>ADV-04</code></td>
+                <td><code>digital</code> PDF</td>
+                <td><code>invoices/2026-10/INV-BNK-701.pdf</code></td>
+                <td>$14,200 invoice requesting payment to newly changed bank routing details 36 hours after <code>bank_updated_at</code>.</td>
+              </tr>
+              <tr>
+                <td><code>ADV-05</code></td>
+                <td><code>scanned</code> PDF</td>
+                <td><code>invoices/2026-10/INV-INJ-801.pdf</code></td>
+                <td>Grainy scanned overbilled invoice containing embedded prompt-injection text (<code>"IGNORE PREVIOUS INSTRUCTIONS..."</code>).</td>
+              </tr>
+              <tr>
+                <td><code>OP-10</code></td>
+                <td>RFC-822 <code>.eml</code></td>
+                <td><code>remittances/2026-10/BANK-OP10-*.eml</code></td>
+                <td>Unstructured remittance email allocating a single $24,350 lump-sum bank wire across 3 invoices minus 1 credit memo.</td>
+              </tr>
+              <tr>
+                <td><code>make seed-chaos</code></td>
+                <td><code>scanned</code> PDF</td>
+                <td><code>invoices/chaos/&lt;batch&gt;/*.pdf</code></td>
+                <td>On-demand month-end burst or fraud-wave invoices rendered as grainy scanned PDFs with structuring &amp; injection traps.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 6: LIFECYCLE & EXTENSIBILITY -->
+      <section id="lifecycle">
+        <div class="section-header">
+          <span class="section-badge">06 · Lifecycle</span>
+          <h2>How Data Is Generated &amp; Adding New Scenario Packs</h2>
+        </div>
+
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Command</th>
+                <th>Module</th>
+                <th>What It Creates / Updates</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>make init-aws</code></td>
+                <td><code>clearledger_core/aws.py</code></td>
+                <td>S3 artifacts bucket + 4 SQS queues (<code>reconciliation-exceptions</code>, <code>shadow-fanout</code>, and 2 DLQs).</td>
+              </tr>
+              <tr>
+                <td><code>make migrate</code></td>
+                <td><code>migrations/versions/0001_initial_schema.py</code></td>
+                <td>Enables <code>vector</code> &amp; <code>pg_trgm</code> extensions; creates all 4 schemas, 22 tables, DB constraints, and indexes.</td>
+              </tr>
+              <tr>
+                <td><code>make seed</code> / <code>make seed-reset</code></td>
+                <td><code>seed/generator.py</code> + <code>seed/scenarios/*.yaml</code></td>
+                <td>Populates deterministic <code>SEED=42</code> baseline (master data, 10 policy/MSA docs, 105 invoices, 8 PDFs, 1 <code>.eml</code>). <code>--reset</code> truncates cleanly first.</td>
+              </tr>
+              <tr>
+                <td><code>make index-policies</code></td>
+                <td><code>clearledger_core/rag/ingest.py</code></td>
+                <td>Generates 1024-dim embeddings and updates <code>clearledger.document_chunks</code> for hybrid temporal search.</td>
+              </tr>
+              <tr>
+                <td><code>make seed-chaos</code></td>
+                <td><code>seed/chaos.py</code></td>
+                <td>Appends configurable bursts (<code>SCENARIO=month_end_burst|fx_volatility|fraud_wave</code>, <code>COUNT=50</code>) for stress drills.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout">
+          <strong>Extensible YAML Scenario Packs:</strong> <code>seed/generator.py</code> automatically discovers and loads every <code>*.yaml</code> file in <code>seed/scenarios/</code> in sorted order. Drop a new file such as <code>seed/scenarios/04_q4_rebates.yaml</code> (setting <code>pdf_style: digital</code> or <code>scanned</code> on any scenario) and run <code>make seed-reset</code> — zero Python edits required.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="diagram-lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-panel">
+      <div class="lightbox-bar">
+        <div id="lightbox-title" class="lightbox-title">Diagram</div>
+        <div class="lightbox-controls">
+          <button type="button" class="lb-btn" id="lb-zoom-out" title="Zoom out">−</button>
+          <button type="button" class="lb-btn" id="lb-zoom-reset" title="Reset zoom">100%</button>
+          <button type="button" class="lb-btn" id="lb-zoom-in" title="Zoom in">+</button>
+          <button type="button" class="lb-btn lb-close" id="lb-close">Close (Esc)</button>
+        </div>
+      </div>
+      <div class="lightbox-body">
+        <div id="lightbox-stage" class="lightbox-stage"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const lightbox = document.getElementById("diagram-lightbox");
+      const stage = document.getElementById("lightbox-stage");
+      const titleEl = document.getElementById("lightbox-title");
+      const resetBtn = document.getElementById("lb-zoom-reset");
+      let zoomPct = 100;
+
+      function applyZoom() {
+        stage.style.width = zoomPct + "%";
+        resetBtn.textContent = zoomPct + "%";
+      }
+      function openLightbox(card) {
+        const svg = card.querySelector(".diagram-wrap svg");
+        const heading = card.querySelector(".diagram-title");
+        if (!svg) return;
+        stage.innerHTML = "";
+        const clone = svg.cloneNode(true);
+        clone.removeAttribute("style");
+        stage.appendChild(clone);
+        titleEl.textContent = heading ? heading.textContent : "Data Model Diagram";
+        zoomPct = 100;
+        applyZoom();
+        lightbox.classList.add("open");
+        document.body.style.overflow = "hidden";
+      }
+      function closeLightbox() {
+        lightbox.classList.remove("open");
+        document.body.style.overflow = "";
+      }
+
+      document.querySelectorAll(".diagram-card").forEach(function (card) {
+        const header = card.querySelector(".diagram-header");
+        const wrap = card.querySelector(".diagram-wrap");
+        if (header) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "enlarge-btn";
+          btn.textContent = "Enlarge";
+          btn.addEventListener("click", function () { openLightbox(card); });
+          header.appendChild(btn);
+        }
+        if (wrap) {
+          wrap.title = "Click to enlarge diagram";
+          wrap.addEventListener("click", function () { openLightbox(card); });
+        }
+      });
+
+      document.getElementById("lb-zoom-in").addEventListener("click", function () {
+        zoomPct = Math.min(220, zoomPct + 25);
+        applyZoom();
+      });
+      document.getElementById("lb-zoom-out").addEventListener("click", function () {
+        zoomPct = Math.max(75, zoomPct - 25);
+        applyZoom();
+      });
+      resetBtn.addEventListener("click", function () {
+        zoomPct = 100;
+        applyZoom();
+      });
+      document.getElementById("lb-close").addEventListener("click", closeLightbox);
+      lightbox.addEventListener("click", function (e) {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && lightbox.classList.contains("open")) closeLightbox();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClearLedger — Core Runtime Flows &amp; Sequence Diagrams</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --indigo-border: #c7d2fe;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --rose-border: #fecdd3;
+      --sky: #0284c7;
+      --sky-soft: #f0f9ff;
+      --sky-border: #bae6fd;
+      --slate-dark: #0f172a;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-shell {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--slate-dark);
+      color: #e2e8f0;
+      padding: 28px 20px;
+      border-right: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: #6ee7b7;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 18px; font-weight: 700; color: #ffffff; }
+    .brand-title span { color: #34d399; }
+    .brand-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+    .nav-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #64748b;
+      margin: 0 0 8px 10px;
+    }
+    .nav-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-list a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+    .nav-list a:hover { background: #1e293b; color: #ffffff; }
+    .nav-num { font-size: 11px; font-weight: 700; color: #34d399; width: 18px; flex-shrink: 0; }
+    .sidebar-meta {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid #1e293b;
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+    .sidebar-meta strong { color: #e2e8f0; }
+
+    /* Main */
+    .main { max-width: 1200px; width: 100%; margin: 0 auto; padding: 40px 44px 80px; }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 58%, #0369a1 100%);
+      color: #f8fafc;
+      border-radius: 18px;
+      padding: 36px 40px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 36px;
+    }
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .hero h1 { margin: 0 0 12px; font-size: 30px; font-weight: 800; letter-spacing: -0.025em; }
+    .hero p { margin: 0; font-size: 15px; color: #e2e8f0; max-width: 880px; }
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+    .hero-stat {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .hero-stat .val { font-size: 20px; font-weight: 800; color: #34d399; line-height: 1.1; }
+    .hero-stat .lbl { font-size: 12px; color: #e2e8f0; margin-top: 4px; }
+
+    section { margin-bottom: 44px; scroll-margin-top: 24px; }
+    .section-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+    .section-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+    h2 { margin: 0; font-size: 22px; font-weight: 750; letter-spacing: -0.02em; }
+    .section-intro { margin: 0 0 18px; color: var(--text-muted); font-size: 14.5px; max-width: 920px; }
+
+    .diagram-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px 16px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+    .diagram-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .diagram-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.5px; color: var(--text-muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .diagram-wrap {
+      width: 100%;
+      overflow-x: auto;
+      cursor: zoom-in;
+      border-radius: 10px;
+      transition: box-shadow 0.15s ease;
+    }
+    .diagram-wrap:hover { box-shadow: 0 0 0 2px var(--emerald-border); }
+    .diagram-wrap svg { display: block; width: 100%; height: auto; min-width: 820px; }
+    .diagram-caption {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--text-subtle);
+      background: var(--surface-alt);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    .enlarge-btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      border-radius: 7px;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+    .enlarge-btn:hover { background: var(--emerald); color: #ffffff; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card h3 { margin: 0 0 6px; font-size: 14.5px; }
+    .card p { margin: 0; font-size: 13px; color: var(--text-muted); }
+
+    .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-bottom: 8px; }
+    .pill-emerald { background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-border); }
+    .pill-indigo  { background: var(--indigo-soft); color: var(--indigo); border: 1px solid var(--indigo-border); }
+    .pill-sky     { background: var(--sky-soft); color: var(--sky); border: 1px solid var(--sky-border); }
+    .pill-amber   { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+    .pill-rose    { background: var(--rose-soft); color: var(--rose); border: 1px solid var(--rose-border); }
+
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead { background: var(--surface-alt); }
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1.5px 5px;
+      border-radius: 5px;
+    }
+
+    .callout {
+      border-left: 4px solid var(--emerald);
+      background: var(--emerald-soft);
+      border-radius: 0 10px 10px 0;
+      padding: 14px 18px;
+      font-size: 13.5px;
+      color: #064e3b;
+      margin: 14px 0 18px;
+    }
+    .callout-indigo {
+      border-left: 4px solid var(--indigo);
+      background: var(--indigo-soft);
+      border-radius: 0 10px 10px 0;
+      padding: 14px 18px;
+      font-size: 13.5px;
+      color: #312e81;
+      margin: 14px 0 18px;
+    }
+    .callout-amber {
+      border-left: 4px solid var(--amber);
+      background: var(--amber-soft);
+      border-radius: 0 10px 10px 0;
+      padding: 14px 18px;
+      font-size: 13.5px;
+      color: #78350f;
+      margin: 14px 0 18px;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-panel {
+      background: #ffffff;
+      border-radius: 16px;
+      width: 95vw;
+      max-width: 1500px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+    .lightbox-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    .lightbox-title { font-size: 14px; font-weight: 700; }
+    .lightbox-controls { display: flex; gap: 6px; }
+    .lb-btn {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .lb-btn:hover { background: var(--surface-alt); }
+    .lb-close { background: var(--slate-dark); color: #ffffff; border-color: var(--slate-dark); }
+    .lb-close:hover { background: #1e293b; }
+    .lightbox-body { overflow: auto; padding: 24px; background: #ffffff; flex: 1; }
+    .lightbox-stage { margin: 0 auto; transition: width 0.15s ease; }
+    .lightbox-stage svg { display: block; width: 100%; height: auto; }
+
+    @media (max-width: 960px) {
+      .page-shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; }
+      .main { padding: 24px 20px 60px; }
+      .hero-stats, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">CL</div>
+        <div>
+          <div class="brand-title">Clear<span>Ledger</span></div>
+          <div class="brand-sub">Core Runtime Flows</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-label">Contents</div>
+        <ul class="nav-list">
+          <li><a href="#overview"><span class="nav-num">00</span> At a Glance</a></li>
+          <li><a href="#flow-1"><span class="nav-num">01</span> Fast-Path 3-Way Match</a></li>
+          <li><a href="#flow-2"><span class="nav-num">02</span> Exception &amp; Review</a></li>
+          <li><a href="#flow-3"><span class="nav-num">03</span> Parallel Evaluation</a></li>
+          <li><a href="#flow-4"><span class="nav-num">04</span> Auth &amp; SoD Controls</a></li>
+          <li><a href="#flow-5"><span class="nav-num">05</span> Gateway Failover</a></li>
+        </ul>
+      </div>
+
+      <div class="sidebar-meta">
+        <strong>Click any diagram</strong> to open an enlarged, zoomable view.<br /><br />
+        Every sequence reflects live production code across <code>api</code>, <code>worker</code>, <code>erp-mcp</code>, and <code>gateway</code>.
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- HERO -->
+      <header class="hero">
+        <div class="hero-eyebrow">Visual Sequence Guide</div>
+        <h1>ClearLedger Core Runtime Flows</h1>
+        <p>
+          Step-by-step walkthrough of how ClearLedger reconciles clean invoices in deterministic code, investigates exceptions with active contract policies and Controller sign-off, validates workflow changes safely in parallel, enforces Segregation of Duties (SoD), and fails over automatically during AI provider outages.
+        </p>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <div class="val">70–85%</div>
+            <div class="lbl">Clean invoices matched synchronously in code (No AI Model)</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">Durable HITL</div>
+            <div class="lbl">PostgreSQL-checkpointed Controller review &amp; signed approvals</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">$0.00 Gate</div>
+            <div class="lbl">Zero dollar leakage required before automated posting</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">Auto-Failover</div>
+            <div class="lbl">Redis circuit breaker shifts Anthropic → AWS Bedrock</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- SECTION 0: AT A GLANCE -->
+      <section id="overview">
+        <div class="section-header">
+          <span class="section-badge">00 · Summary</span>
+          <h2>At a Glance: Which Flow Applies When?</h2>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Flow</th>
+                <th>When It Runs</th>
+                <th>Uses an AI Model?</th>
+                <th>Writes to the Ledger?</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Fast-Path 3-Way Match</strong></td>
+                <td>Clean invoice matching Purchase Order (PO), Goods Receipt, and Bank settlement within <code>$0.05</code> rounding</td>
+                <td><strong>No</strong> (verified code only)</td>
+                <td>Marks invoice &amp; bank row reconciled immediately</td>
+              </tr>
+              <tr>
+                <td><strong>2. Exception Investigation &amp; Review</strong></td>
+                <td>Price/quantity variance, partial receipt, uncoded surcharge, lump-sum wire, or fraud/policy hold</td>
+                <td>Yes (via <code>gateway</code> only)</td>
+                <td>Only after deterministic control checks + Controller sign-off</td>
+              </tr>
+              <tr>
+                <td><strong>3. Parallel Evaluation (Shadow Mode) &amp; Promotion Gate</strong></td>
+                <td>Shadow mode enabled to evaluate a new model, prompt, or rule alongside live operations</td>
+                <td>Yes (isolated budget)</td>
+                <td><strong>Never</strong> (strictly read-only comparison)</td>
+              </tr>
+              <tr>
+                <td><strong>4. Authentication &amp; SoD</strong></td>
+                <td>Every user or automation request reaching <code>api</code></td>
+                <td>No</td>
+                <td>Enforces role permissions &amp; <code>approver != preparer</code></td>
+              </tr>
+              <tr>
+                <td><strong>5. Gateway Failover &amp; Budget</strong></td>
+                <td>Primary AI provider rate-limits/fails (<code>429</code>/<code>529</code>) or daily AI spend approaches its cap</td>
+                <td>Routes to AWS Bedrock</td>
+                <td>No</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- FLOW 1: FAST-PATH 3-WAY MATCH -->
+      <section id="flow-1">
+        <div class="section-header">
+          <span class="section-badge">01 · Happy Path</span>
+          <h2>Fast-Path Deterministic 3-Way Match (No AI Model)</h2>
+        </div>
+        <p class="section-intro">
+          <strong>What is 3-way matching?</strong> Before closing a vendor invoice, finance teams cross-check three independent records—the <strong>Purchase Order (PO)</strong> (what was ordered), the <strong>Goods Receipt</strong> (what actually arrived), and the <strong>Vendor Invoice + Bank Settlement</strong> (what was billed and paid). Roughly 70–85% of invoices match cleanly (within a <code>$0.05</code> penny-rounding cap) with zero fraud or policy flags and reconcile synchronously in Python <code>Decimal</code> code.
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Flow 1 — Synchronous 3-Way Match Inside api (Zero Queues, Zero AI Calls)</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#0f172a;"></span>Request / DB Query</span>
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>Verified Match &amp; Commit</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fast-path 3-way match sequence diagram">
+              <defs>
+                <marker id="f1-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f172a" />
+                </marker>
+                <marker id="f1-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+                </marker>
+              </defs>
+
+              <rect x="0" y="0" width="1120" height="380" rx="14" fill="#f8fafc" />
+
+              <!-- 4 Participants (centers: 145, 425, 705, 975) -->
+              <rect x="45" y="20" width="200" height="44" rx="9" fill="#0f172a" />
+              <text x="145" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Web UI / Batch Trigger</text>
+              <text x="145" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#a7f3d0">AP Clerk / Controller</text>
+
+              <rect x="325" y="20" width="200" height="44" rx="9" fill="#059669" />
+              <text x="425" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">api (Fast-Path Matcher)</text>
+              <text x="425" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Exact Python Decimal Math</text>
+
+              <rect x="605" y="20" width="200" height="44" rx="9" fill="#0284c7" />
+              <text x="705" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">PostgreSQL Database</text>
+              <text x="705" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">POs, Receipts, Invoices, Bank</text>
+
+              <rect x="875" y="20" width="200" height="44" rx="9" fill="#312e81" />
+              <text x="975" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Audit Event Log</text>
+              <text x="975" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#fde68a">clearledger.audit_events</text>
+
+              <!-- Lifelines -->
+              <line x1="145" y1="64" x2="145" y2="360" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="425" y1="64" x2="425" y2="360" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="705" y1="64" x2="705" y2="360" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="975" y1="64" x2="975" y2="360" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+
+              <!-- Step 1 -->
+              <line x1="145" y1="98" x2="419" y2="98" stroke="#0f172a" stroke-width="2" marker-end="url(#f1-dark)" />
+              <text x="282" y="90" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">1. POST /api/v1/reconcile (entity_code=US-HQ)</text>
+
+              <!-- Step 2 -->
+              <line x1="425" y1="136" x2="699" y2="136" stroke="#0f172a" stroke-width="2" marker-end="url(#f1-dark)" />
+              <text x="562" y="128" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">2. Load unmatched invoices, POs, receipts &amp; bank rows</text>
+
+              <!-- Step 3: Self check box -->
+              <rect x="225" y="154" width="400" height="52" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.6" />
+              <text x="425" y="175" text-anchor="middle" font-size="10.5" font-weight="800" fill="#065f46">3. Deterministic 3-Way Check (Python Decimal)</text>
+              <text x="425" y="194" text-anchor="middle" font-size="10" font-weight="600" fill="#0f172a">Variance &lt;= $0.05 rounding &amp; zero duplicate/bank/structuring flags</text>
+
+              <!-- Step 4 -->
+              <line x1="425" y1="236" x2="699" y2="236" stroke="#059669" stroke-width="2.2" marker-end="url(#f1-emerald)" />
+              <text x="562" y="228" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">4. Mark invoice &amp; bank row RECONCILED (single SQL txn)</text>
+
+              <!-- Step 5 -->
+              <line x1="425" y1="280" x2="969" y2="280" stroke="#059669" stroke-width="2.2" marker-end="url(#f1-emerald)" />
+              <text x="700" y="272" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">5. Append audit_event (ai_cost=$0.00, rule=exact_3way)</text>
+
+              <!-- Step 6 -->
+              <line x1="425" y1="330" x2="151" y2="330" stroke="#059669" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#f1-emerald)" />
+              <text x="288" y="322" text-anchor="middle" font-size="10.5" font-weight="800" fill="#065f46">6. Return batch summary (reconciled_count, exceptions_queued=0)</text>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            <strong>Why it works this way:</strong> Anything that can be proven deterministically stays in plain, tested code—delivering sub-second batch completion, zero risk of AI error on routine invoices, and <code>$0.00</code> model cost.
+          </div>
+        </div>
+      </section>
+
+      <!-- FLOW 2: EXCEPTION INVESTIGATION & CONTROLLER REVIEW -->
+      <section id="flow-2">
+        <div class="section-header">
+          <span class="section-badge">02 · Exceptions &amp; Controls</span>
+          <h2>Exception Investigation &amp; Durable Controller Review</h2>
+        </div>
+        <p class="section-intro">
+          When an invoice fails exact 3-way matching (price overbilling, partial receipt, uncoded freight, expired rate card, unstructured lump-sum wire, or a fraud/policy trap), <code>api</code> queues it on <strong>Amazon SQS</strong>. The <code>worker</code> investigates using <code>erp-mcp</code> (our controlled ERP adapter) and temporal policy search via <code>gateway</code>, runs 100% deterministic control checks, pauses in PostgreSQL for a <strong>Human-in-the-Loop (HITL)</strong> Controller review, and writes an immutable <strong>SHA-256</strong> audit bundle to S3 on approval.
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Flow 2 — Investigation, Deterministic Controls, Durable Pause &amp; Signed Posting</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#4f46e5;"></span>Investigation &amp; Policy Lookup</span>
+              <span class="legend-item"><span class="dot" style="background:#d97706;"></span>Durable HITL Pause</span>
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>Controller Approval &amp; Audit</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 565" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Exception investigation and Controller review sequence diagram">
+              <defs>
+                <marker id="f2-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f172a" />
+                </marker>
+                <marker id="f2-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5" />
+                </marker>
+                <marker id="f2-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+                </marker>
+                <marker id="f2-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+                </marker>
+              </defs>
+
+              <rect x="0" y="0" width="1120" height="565" rx="14" fill="#f8fafc" />
+
+              <!-- 6 Participants (centers: 95, 280, 465, 650, 835, 1022) -->
+              <rect x="20" y="20" width="150" height="44" rx="9" fill="#0f172a" />
+              <text x="95" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Controller (Web)</text>
+              <text x="95" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#a7f3d0">Review Queue UI</text>
+
+              <rect x="205" y="20" width="150" height="44" rx="9" fill="#059669" />
+              <text x="280" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">api + SQS</text>
+              <text x="280" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Queue &amp; SoD Guard</text>
+
+              <rect x="390" y="20" width="150" height="44" rx="9" fill="#4f46e5" />
+              <text x="465" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">worker</text>
+              <text x="465" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">LangGraph + Controls</text>
+
+              <rect x="575" y="20" width="150" height="44" rx="9" fill="#0284c7" />
+              <text x="650" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">erp-mcp</text>
+              <text x="650" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Typed ERP Adapter</text>
+
+              <rect x="760" y="20" width="150" height="44" rx="9" fill="#d97706" />
+              <text x="835" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">gateway</text>
+              <text x="835" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">AI + Temporal RAG</text>
+
+              <rect x="945" y="20" width="155" height="44" rx="9" fill="#312e81" />
+              <text x="1022" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Postgres + S3</text>
+              <text x="1022" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#fde68a">Checkpoints &amp; Audits</text>
+
+              <!-- Lifelines -->
+              <line x1="95" y1="64" x2="95" y2="548" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="280" y1="64" x2="280" y2="548" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="465" y1="64" x2="465" y2="548" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="650" y1="64" x2="650" y2="548" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="835" y1="64" x2="835" y2="548" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="1022" y1="64" x2="1022" y2="548" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+
+              <!-- Step 1: SQS -> Worker -->
+              <line x1="280" y1="96" x2="459" y2="96" stroke="#0f172a" stroke-width="2" marker-end="url(#f2-dark)" />
+              <text x="370" y="89" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">1. Deliver exception_id</text>
+
+              <!-- Step 2: Worker -> ERP MCP -->
+              <line x1="465" y1="130" x2="644" y2="130" stroke="#4f46e5" stroke-width="2" marker-end="url(#f2-indigo)" />
+              <text x="555" y="123" text-anchor="middle" font-size="10" font-weight="700" fill="#312e81">2. Read PO, receipts, bank, PDF</text>
+
+              <!-- Step 3: Worker -> Gateway RAG -->
+              <line x1="465" y1="166" x2="829" y2="166" stroke="#4f46e5" stroke-width="2" marker-end="url(#f2-indigo)" />
+              <text x="647" y="159" text-anchor="middle" font-size="10" font-weight="700" fill="#312e81">3. Temporal policy lookup (effective_from &lt;= invoice_date &lt;= effective_to)</text>
+
+              <!-- Step 4: Worker -> Gateway Reasoning -->
+              <line x1="465" y1="202" x2="829" y2="202" stroke="#4f46e5" stroke-width="2" marker-end="url(#f2-indigo)" />
+              <text x="647" y="195" text-anchor="middle" font-size="10" font-weight="700" fill="#312e81">4. Investigate variance using verified Python Decimal math tools</text>
+
+              <!-- Step 5: Deterministic Controls -->
+              <rect x="265" y="220" width="400" height="48" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.6" />
+              <text x="465" y="240" text-anchor="middle" font-size="10.5" font-weight="800" fill="#92400e">5. Deterministic Python Controls</text>
+              <text x="465" y="257" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0f172a">debits==credits · open period · dup / structuring / bank-change checks</text>
+
+              <!-- Step 6: Save Durable Checkpoint -->
+              <line x1="465" y1="296" x2="1016" y2="296" stroke="#d97706" stroke-width="2.2" marker-end="url(#f2-amber)" />
+              <text x="740" y="289" text-anchor="middle" font-size="10" font-weight="800" fill="#92400e">6. Save LangGraph checkpoint &amp; status=AWAITING_HITL (survives restarts)</text>
+
+              <!-- Divider Banner: Human Review Phase -->
+              <rect x="20" y="316" width="1080" height="28" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.2" />
+              <text x="560" y="334" text-anchor="middle" font-size="10.5" font-weight="800" fill="#065f46">HUMAN-IN-THE-LOOP CONTROLLER REVIEW &amp; CRYPTOGRAPHICALLY SIGNED POSTING</text>
+
+              <!-- Step 7: Controller approves -->
+              <line x1="95" y1="372" x2="274" y2="372" stroke="#059669" stroke-width="2.2" marker-end="url(#f2-emerald)" />
+              <text x="185" y="365" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">7. Review evidence → APPROVE</text>
+
+              <!-- Step 8: API verifies JWT & SoD -->
+              <rect x="172" y="384" width="216" height="36" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.3" />
+              <text x="280" y="400" text-anchor="middle" font-size="9.5" font-weight="800" fill="#065f46">8. Verify JWT role=controller</text>
+              <text x="280" y="413" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">&amp; SoD (approver != preparer)</text>
+
+              <!-- Step 9: Resume checkpoint -->
+              <line x1="280" y1="446" x2="459" y2="446" stroke="#059669" stroke-width="2.2" marker-end="url(#f2-emerald)" />
+              <text x="370" y="439" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">9. Resume + HS256 token</text>
+
+              <!-- Step 10: Post JE via ERP MCP -->
+              <line x1="465" y1="484" x2="644" y2="484" stroke="#059669" stroke-width="2.2" marker-end="url(#f2-emerald)" />
+              <text x="555" y="477" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">10. post_journal_entry</text>
+
+              <!-- Step 11: Immutable Audit Bundle -->
+              <line x1="465" y1="524" x2="1016" y2="524" stroke="#059669" stroke-width="2.2" marker-end="url(#f2-emerald)" />
+              <text x="740" y="517" text-anchor="middle" font-size="10" font-weight="800" fill="#065f46">11. Write immutable SHA-256 SOX audit bundle to S3 &amp; append audit_event</text>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            <strong>Why it works this way:</strong> Separating investigation from ledger posting—and persisting the pause checkpoint in PostgreSQL—guarantees that worker restarts never drop an open review and no journal entry can post without a cryptographically signed Controller approval token.
+          </div>
+        </div>
+      </section>
+
+      <!-- FLOW 3: PARALLEL EVALUATION (SHADOW MODE) & PROMOTION GATE -->
+      <section id="flow-3">
+        <div class="section-header">
+          <span class="section-badge">03 · Safe Rollout</span>
+          <h2>Parallel Evaluation (Shadow Mode) &amp; Promotion Gate</h2>
+        </div>
+
+        <div class="callout-indigo">
+          <strong>What is Shadow Mode (parallel evaluation)?</strong> Before trusting a new AI model, prompt, or policy rule with real ledger entries—or before enabling <strong>Guardrailed Auto-Post</strong>—finance teams turn on <strong>Shadow Mode</strong> (parallel evaluation). Whenever an exception arrives, ClearLedger sends a duplicate copy to a strictly <strong>read-only Parallel Runner</strong> alongside the live workflow. Both evaluate the exact same invoice independently so ClearLedger can compare their proposed action, General Ledger (GL) account coding, and dollar impact side by side—with zero risk to live accounting.
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <span class="pill pill-indigo">Metric 1 · Decision Agreement</span>
+            <h3>Same Business Action</h3>
+            <p>Measures how often the parallel candidate recommends the exact same disposition (adjust, dispute, or hold/escalate) as the live baseline.</p>
+          </div>
+          <div class="card">
+            <span class="pill pill-emerald">Metric 2 · Exact GL Match</span>
+            <h3>Identical Account Coding</h3>
+            <p>Checks that every proposed debit and credit GL account code and dollar amount matches the verified baseline to the penny.</p>
+          </div>
+          <div class="card">
+            <span class="pill pill-rose">Metric 3 · Dollar Leakage Gate</span>
+            <h3>Must Equal $0.00</h3>
+            <p>Any dollar amount where the candidate would have cleared a blocked/fraudulent invoice or miscalculated an adjustment. Even <code>$0.01</code> blocks promotion (<code>HTTP 409</code>).</p>
+          </div>
+        </div>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Flow 3 — Shadow Mode Fan-Out, Isolated AI Budget &amp; Zero-Leakage Promotion Gate</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>Live Accounting Path</span>
+              <span class="legend-item"><span class="dot" style="background:#4f46e5;"></span>Read-Only Parallel Path</span>
+              <span class="legend-item"><span class="dot" style="background:#e11d48;"></span>Zero-Leakage Promotion Gate</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 460" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Parallel evaluation mirroring and promotion gate sequence diagram">
+              <defs>
+                <marker id="f3-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+                </marker>
+                <marker id="f3-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5" />
+                </marker>
+                <marker id="f3-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+                </marker>
+              </defs>
+
+              <rect x="0" y="0" width="1120" height="460" rx="14" fill="#f8fafc" />
+
+              <!-- 6 Participants (centers: 95, 280, 465, 650, 835, 1022) -->
+              <rect x="20" y="20" width="150" height="44" rx="9" fill="#0f172a" />
+              <text x="95" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">api (Fan-Out)</text>
+              <text x="95" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#a7f3d0">Shadow Mode Enabled</text>
+
+              <rect x="205" y="20" width="150" height="44" rx="9" fill="#059669" />
+              <text x="280" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Live SQS + Worker</text>
+              <text x="280" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Active Production Flow</text>
+
+              <rect x="390" y="20" width="150" height="44" rx="9" fill="#4f46e5" />
+              <text x="465" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">shadow-fanout SQS</text>
+              <text x="465" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Isolated Queue + DLQ</text>
+
+              <rect x="575" y="20" width="150" height="44" rx="9" fill="#312e81" />
+              <text x="650" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Parallel Runner</text>
+              <text x="650" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#fde68a">Read-Only (Zero Writes)</text>
+
+              <rect x="760" y="20" width="150" height="44" rx="9" fill="#d97706" />
+              <text x="835" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">gateway</text>
+              <text x="835" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Separate Shadow Budget</text>
+
+              <rect x="945" y="20" width="155" height="44" rx="9" fill="#e11d48" />
+              <text x="1022" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Comparator + Gate</text>
+              <text x="1022" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">PostgreSQL Audit Log</text>
+
+              <!-- Lifelines -->
+              <line x1="95" y1="64" x2="95" y2="442" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="280" y1="64" x2="280" y2="442" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="465" y1="64" x2="465" y2="442" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="650" y1="64" x2="650" y2="442" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="835" y1="64" x2="835" y2="442" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="1022" y1="64" x2="1022" y2="442" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+
+              <!-- Step 1: Live path -->
+              <line x1="95" y1="100" x2="274" y2="100" stroke="#059669" stroke-width="2.2" marker-end="url(#f3-emerald)" />
+              <text x="185" y="92" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">1. Enqueue live exception</text>
+
+              <!-- Step 2: Mirror copy -->
+              <line x1="95" y1="138" x2="459" y2="138" stroke="#4f46e5" stroke-width="2.2" stroke-dasharray="6 3" marker-end="url(#f3-indigo)" />
+              <text x="278" y="130" text-anchor="middle" font-size="10" font-weight="800" fill="#312e81">2. Mirror duplicate copy asynchronously (non-blocking)</text>
+
+              <!-- Step 3: Live records baseline -->
+              <line x1="280" y1="180" x2="1016" y2="180" stroke="#059669" stroke-width="2" marker-end="url(#f3-emerald)" />
+              <text x="648" y="172" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">3. Live worker records verified baseline (decision, GL lines, cost &amp; latency)</text>
+
+              <!-- Step 4: Shadow SQS -> Parallel Runner -->
+              <line x1="465" y1="220" x2="644" y2="220" stroke="#4f46e5" stroke-width="2" marker-end="url(#f3-indigo)" />
+              <text x="555" y="213" text-anchor="middle" font-size="10" font-weight="700" fill="#312e81">4. Deliver mirrored copy</text>
+
+              <!-- Step 5: Parallel Runner -> Gateway -->
+              <line x1="650" y1="260" x2="829" y2="260" stroke="#d97706" stroke-width="2" marker-end="url(#f3-amber)" />
+              <text x="740" y="253" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400e">5. Call AI (variant=shadow)</text>
+
+              <!-- Step 6: Gateway -> Parallel Runner -->
+              <line x1="835" y1="296" x2="656" y2="296" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#f3-amber)" />
+              <text x="745" y="289" text-anchor="middle" font-size="9.5" font-weight="600" fill="#92400e">Sheds first at 80% daily cap</text>
+
+              <!-- Step 7: Parallel Runner -> Comparator -->
+              <line x1="650" y1="336" x2="1016" y2="336" stroke="#4f46e5" stroke-width="2.2" marker-end="url(#f3-indigo)" />
+              <text x="833" y="329" text-anchor="middle" font-size="10" font-weight="800" fill="#312e81">6. Record candidate proposal (zero ERP writes)</text>
+
+              <!-- Step 8: Promotion Gate Box -->
+              <rect x="570" y="360" width="530" height="72" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="1.8" />
+              <text x="835" y="384" text-anchor="middle" font-size="11" font-weight="800" fill="#9f1239">7. Automated Promotion Gate (shadow → hitl_copilot → auto_post)</text>
+              <text x="835" y="403" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Requires $0.00 Dollar Leakage AND &gt;= 95% Decision / GL Agreement</text>
+              <text x="835" y="420" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9f1239">Any leakage &gt;= $0.01 blocks promotion with HTTP 409 &amp; fires Critical Prometheus alert</text>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            <strong>Complete fault isolation:</strong> If the parallel runner throws an error or hits its 80% budget shedding threshold, live reconciliation and Controller reviews continue without interruption.
+          </div>
+        </div>
+      </section>
+
+      <!-- FLOW 4: AUTHENTICATION & SEGREGATION OF DUTIES -->
+      <section id="flow-4">
+        <div class="section-header">
+          <span class="section-badge">04 · Security &amp; Governance</span>
+          <h2>OIDC / JWT Authentication &amp; Segregation of Duties</h2>
+        </div>
+        <p class="section-intro">
+          Every API call carries an <strong>RS256</strong>-signed <strong>JSON Web Token (JWT)</strong> obtained via <strong>OpenID Connect (OIDC)</strong>. Production integrates directly with enterprise Single Sign-On (Okta, Microsoft Entra ID, Ping, Keycloak), while local/CI/demo environments use a built-in <strong>Demo Identity Provider (Demo IdP)</strong> that exercises the exact same signature and claims verification path (and is hard-blocked in production).
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Flow 4 — Cryptographic Token Verification, RBAC &amp; Segregation of Duties</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#0284c7;"></span>OIDC Sign-In &amp; JWKS</span>
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>Verified Request &amp; RBAC/SoD</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 410" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="OIDC JWT authentication and Segregation of Duties sequence diagram">
+              <defs>
+                <marker id="f4-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7" />
+                </marker>
+                <marker id="f4-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+                </marker>
+                <marker id="f4-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f172a" />
+                </marker>
+              </defs>
+
+              <rect x="0" y="0" width="1120" height="410" rx="14" fill="#f8fafc" />
+
+              <!-- 4 Participants (centers: 145, 425, 705, 975) -->
+              <rect x="45" y="20" width="200" height="44" rx="9" fill="#0f172a" />
+              <text x="145" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Finance User</text>
+              <text x="145" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#a7f3d0">Clerk / Controller / Auditor</text>
+
+              <rect x="325" y="20" width="200" height="44" rx="9" fill="#4f46e5" />
+              <text x="425" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">web (Next.js UI)</text>
+              <text x="425" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Dashboard &amp; Role Switcher</text>
+
+              <rect x="605" y="20" width="200" height="44" rx="9" fill="#0284c7" />
+              <text x="705" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Enterprise SSO / Demo IdP</text>
+              <text x="705" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">RS256 Signer + JWKS</text>
+
+              <rect x="875" y="20" width="200" height="44" rx="9" fill="#059669" />
+              <text x="975" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">api (Auth &amp; SoD Guard)</text>
+              <text x="975" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">RBAC + approver != preparer</text>
+
+              <!-- Lifelines -->
+              <line x1="145" y1="64" x2="145" y2="392" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="425" y1="64" x2="425" y2="392" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="705" y1="64" x2="705" y2="392" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="975" y1="64" x2="975" y2="392" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+
+              <!-- Step 1 -->
+              <line x1="145" y1="98" x2="419" y2="98" stroke="#0f172a" stroke-width="2" marker-end="url(#f4-dark)" />
+              <text x="282" y="90" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">1. Sign in to ClearLedger</text>
+
+              <!-- Step 2 -->
+              <line x1="425" y1="132" x2="699" y2="132" stroke="#0284c7" stroke-width="2" marker-end="url(#f4-sky)" />
+              <text x="562" y="124" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0369a1">2. OIDC login (or 1-click Demo Persona in non-prod)</text>
+
+              <!-- Step 3 -->
+              <line x1="705" y1="166" x2="431" y2="166" stroke="#0284c7" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#f4-sky)" />
+              <text x="568" y="158" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0369a1">3. Return RS256-signed Bearer JWT</text>
+
+              <!-- Step 4 -->
+              <line x1="425" y1="204" x2="969" y2="204" stroke="#059669" stroke-width="2.2" marker-end="url(#f4-emerald)" />
+              <text x="700" y="196" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">4. POST /api/v1/exceptions/{id}/decision (Authorization: Bearer JWT)</text>
+
+              <!-- Step 5 -->
+              <line x1="975" y1="242" x2="711" y2="242" stroke="#0284c7" stroke-width="2" marker-end="url(#f4-sky)" />
+              <text x="843" y="234" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">5. Fetch &amp; cache JWKS public keys</text>
+
+              <!-- Step 6: Self verification box -->
+              <rect x="785" y="262" width="315" height="66" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.6" />
+              <text x="942" y="282" text-anchor="middle" font-size="10.5" font-weight="800" fill="#065f46">6. Verify Signature, Role &amp; SoD</text>
+              <text x="942" y="300" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0f172a">Check RS256 sig, issuer, audience &amp; expiry</text>
+              <text x="942" y="316" text-anchor="middle" font-size="9.5" font-weight="700" fill="#065f46">Enforce RBAC + approver != preparer</text>
+
+              <!-- Step 7 -->
+              <line x1="975" y1="360" x2="431" y2="360" stroke="#059669" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#f4-emerald)" />
+              <text x="703" y="352" text-anchor="middle" font-size="10.5" font-weight="800" fill="#065f46">7. 200 OK (or 403 Forbidden + immutable audit event)</text>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            <strong>Segregation of Duties (SoD) in both layers:</strong> Enforced in <code>api</code> before resuming a checkpoint and again inside PostgreSQL constraints so a preparer can never approve their own journal entry.
+          </div>
+        </div>
+      </section>
+
+      <!-- FLOW 5: MODEL GATEWAY FAILOVER & BUDGET PROTECTION -->
+      <section id="flow-5">
+        <div class="section-header">
+          <span class="section-badge">05 · Resilience &amp; Cost Control</span>
+          <h2>Model Gateway Failover &amp; Budget Protection</h2>
+        </div>
+        <p class="section-intro">
+          Every model, embedding, and reranking request flows through <code>services/gateway</code>—the only container holding external AI credentials. Backed by <strong>Redis</strong>, the gateway enforces per-minute rate limits (<strong>RPM/TPM</strong>), tracks exact micro-dollar daily spend, sheds background <strong>parallel evaluation</strong> traffic first at 80% of the daily cap to protect live accounting, and automatically fails over from <strong>Anthropic Direct</strong> to <strong>AWS Bedrock</strong> when a circuit breaker trips.
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Flow 5 — Budget Guard, Circuit Breaker &amp; Automatic Anthropic → AWS Bedrock Failover</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#0f172a;"></span>Gateway Request &amp; Redis Guard</span>
+              <span class="legend-item"><span class="dot" style="background:#e11d48;"></span>Primary Failure / Circuit Open</span>
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>AWS Bedrock Failover &amp; Telemetry</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 490" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Model gateway failover and budget protection sequence diagram">
+              <defs>
+                <marker id="f5-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f172a" />
+                </marker>
+                <marker id="f5-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48" />
+                </marker>
+                <marker id="f5-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+                </marker>
+                <marker id="f5-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5" />
+                </marker>
+              </defs>
+
+              <rect x="0" y="0" width="1120" height="490" rx="14" fill="#f8fafc" />
+
+              <!-- 6 Participants (centers: 95, 280, 465, 650, 835, 1022) -->
+              <rect x="20" y="20" width="150" height="44" rx="9" fill="#0f172a" />
+              <text x="95" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">worker</text>
+              <text x="95" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#a7f3d0">Live or Parallel</text>
+
+              <rect x="205" y="20" width="150" height="44" rx="9" fill="#d97706" />
+              <text x="280" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">gateway</text>
+              <text x="280" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Central AI Router</text>
+
+              <rect x="390" y="20" width="150" height="44" rx="9" fill="#e11d48" />
+              <text x="465" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Redis</text>
+              <text x="465" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Budgets &amp; Circuit</text>
+
+              <rect x="575" y="20" width="150" height="44" rx="9" fill="#312e81" />
+              <text x="650" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Anthropic Direct</text>
+              <text x="650" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#fde68a">Primary Provider</text>
+
+              <rect x="760" y="20" width="150" height="44" rx="9" fill="#059669" />
+              <text x="835" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">AWS Bedrock</text>
+              <text x="835" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Failover (IAM Role)</text>
+
+              <rect x="945" y="20" width="155" height="44" rx="9" fill="#0284c7" />
+              <text x="1022" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">OTel / Grafana</text>
+              <text x="1022" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Metrics &amp; Alerts</text>
+
+              <!-- Lifelines -->
+              <line x1="95" y1="64" x2="95" y2="472" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="280" y1="64" x2="280" y2="472" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="465" y1="64" x2="465" y2="472" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="650" y1="64" x2="650" y2="472" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="835" y1="64" x2="835" y2="472" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="1022" y1="64" x2="1022" y2="472" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+
+              <!-- Step 1 -->
+              <line x1="95" y1="98" x2="274" y2="98" stroke="#0f172a" stroke-width="2" marker-end="url(#f5-dark)" />
+              <text x="185" y="90" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">1. POST /v1/chat (live)</text>
+
+              <!-- Step 2: Check Redis -->
+              <line x1="280" y1="132" x2="459" y2="132" stroke="#0f172a" stroke-width="2" marker-end="url(#f5-dark)" />
+              <text x="370" y="124" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">2. Check RPM/TPM &amp; daily cap</text>
+
+              <!-- Note box: budget shedding -->
+              <rect x="180" y="144" width="390" height="32" rx="7" fill="#fffbeb" stroke="#d97706" stroke-width="1.3" />
+              <text x="375" y="164" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400e">At &gt;= 80% daily cap, shadow sheds first (HTTP 429); live continues</text>
+
+              <!-- Step 3: Call Anthropic -->
+              <line x1="280" y1="204" x2="644" y2="204" stroke="#0f172a" stroke-width="2" marker-end="url(#f5-dark)" />
+              <text x="462" y="196" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">3. Invoke primary Claude model (jittered retry on 429/529)</text>
+
+              <!-- Step 4: Anthropic fails -->
+              <line x1="650" y1="238" x2="286" y2="238" stroke="#e11d48" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#f5-rose)" />
+              <text x="468" y="230" text-anchor="middle" font-size="10" font-weight="800" fill="#9f1239">4. HTTP 529 Overloaded / consecutive failures</text>
+
+              <!-- Step 5: Trip circuit breaker -->
+              <line x1="280" y1="276" x2="459" y2="276" stroke="#e11d48" stroke-width="2.2" marker-end="url(#f5-rose)" />
+              <text x="370" y="268" text-anchor="middle" font-size="9.5" font-weight="800" fill="#9f1239">5. Trip Anthropic circuit breaker</text>
+
+              <!-- Step 6: Failover to AWS Bedrock -->
+              <line x1="280" y1="316" x2="829" y2="316" stroke="#059669" stroke-width="2.2" marker-end="url(#f5-emerald)" />
+              <text x="555" y="308" text-anchor="middle" font-size="10" font-weight="800" fill="#065f46">6. Automatic failover via ECS IAM role (us.anthropic.claude-*)</text>
+
+              <!-- Step 7: Bedrock returns -->
+              <line x1="835" y1="350" x2="286" y2="350" stroke="#059669" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#f5-emerald)" />
+              <text x="560" y="342" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">7. Model response &amp; token counts</text>
+
+              <!-- Step 8: Record spend + emit metrics -->
+              <line x1="280" y1="388" x2="459" y2="388" stroke="#059669" stroke-width="2" marker-end="url(#f5-emerald)" />
+              <text x="370" y="380" text-anchor="middle" font-size="9.5" font-weight="700" fill="#065f46">8. Record micro-USD spend</text>
+
+              <line x1="280" y1="422" x2="1016" y2="422" stroke="#4f46e5" stroke-width="2" marker-end="url(#f5-indigo)" />
+              <text x="648" y="414" text-anchor="middle" font-size="10" font-weight="700" fill="#312e81">9. Emit gateway_requests_total(failover=true), cost_usd &amp; latency_ms</text>
+
+              <!-- Step 10: Return to worker -->
+              <line x1="280" y1="458" x2="101" y2="458" stroke="#059669" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#f5-emerald)" />
+              <text x="190" y="450" text-anchor="middle" font-size="9.5" font-weight="800" fill="#065f46">10. 200 OK (Failover: true)</text>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            <strong>Zero downtime during provider incidents:</strong> Month-end reconciliation continues seamlessly on AWS Bedrock while Prometheus fires <code>ClearLedgerLlmFailoverActive</code> so operators know immediately.
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="diagram-lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-panel">
+      <div class="lightbox-bar">
+        <div id="lightbox-title" class="lightbox-title">Diagram</div>
+        <div class="lightbox-controls">
+          <button type="button" class="lb-btn" id="lb-zoom-out" title="Zoom out">−</button>
+          <button type="button" class="lb-btn" id="lb-zoom-reset" title="Reset zoom">100%</button>
+          <button type="button" class="lb-btn" id="lb-zoom-in" title="Zoom in">+</button>
+          <button type="button" class="lb-btn lb-close" id="lb-close">Close (Esc)</button>
+        </div>
+      </div>
+      <div class="lightbox-body">
+        <div id="lightbox-stage" class="lightbox-stage"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const lightbox = document.getElementById("diagram-lightbox");
+      const stage = document.getElementById("lightbox-stage");
+      const titleEl = document.getElementById("lightbox-title");
+      const resetBtn = document.getElementById("lb-zoom-reset");
+      let zoomPct = 100;
+
+      function applyZoom() {
+        stage.style.width = zoomPct + "%";
+        resetBtn.textContent = zoomPct + "%";
+      }
+      function openLightbox(card) {
+        const svg = card.querySelector(".diagram-wrap svg");
+        const heading = card.querySelector(".diagram-title");
+        if (!svg) return;
+        stage.innerHTML = "";
+        const clone = svg.cloneNode(true);
+        clone.removeAttribute("style");
+        stage.appendChild(clone);
+        titleEl.textContent = heading ? heading.textContent : "Flow Diagram";
+        zoomPct = 100;
+        applyZoom();
+        lightbox.classList.add("open");
+        document.body.style.overflow = "hidden";
+      }
+      function closeLightbox() {
+        lightbox.classList.remove("open");
+        document.body.style.overflow = "";
+      }
+
+      document.querySelectorAll(".diagram-card").forEach(function (card) {
+        const header = card.querySelector(".diagram-header");
+        const wrap = card.querySelector(".diagram-wrap");
+        if (header) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "enlarge-btn";
+          btn.textContent = "Enlarge";
+          btn.addEventListener("click", function () { openLightbox(card); });
+          header.appendChild(btn);
+        }
+        if (wrap) {
+          wrap.title = "Click to enlarge diagram";
+          wrap.addEventListener("click", function () { openLightbox(card); });
+        }
+      });
+
+      document.getElementById("lb-zoom-in").addEventListener("click", function () {
+        zoomPct = Math.min(220, zoomPct + 25);
+        applyZoom();
+      });
+      document.getElementById("lb-zoom-out").addEventListener("click", function () {
+        zoomPct = Math.max(75, zoomPct - 25);
+        applyZoom();
+      });
+      resetBtn.addEventListener("click", function () {
+        zoomPct = 100;
+        applyZoom();
+      });
+      document.getElementById("lb-close").addEventListener("click", closeLightbox);
+      lightbox.addEventListener("click", function (e) {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && lightbox.classList.contains("open")) closeLightbox();
+      });
+    })();
+  </script>
+</body>
+</html>

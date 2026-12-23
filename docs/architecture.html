@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClearLedger — Visual System Architecture</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --indigo-border: #c7d2fe;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --rose-border: #fecdd3;
+      --sky: #0284c7;
+      --sky-soft: #f0f9ff;
+      --sky-border: #bae6fd;
+      --slate-dark: #0f172a;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-shell {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--slate-dark);
+      color: #e2e8f0;
+      padding: 28px 20px;
+      border-right: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: #6ee7b7;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.03em;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+    .brand-title span { color: #34d399; }
+    .brand-sub {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .nav-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #64748b;
+      margin: 0 0 8px 10px;
+    }
+    .nav-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-list a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 10px;
+      border-radius: 8px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nav-list a:hover {
+      background: #1e293b;
+      color: #ffffff;
+    }
+    .nav-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: #34d399;
+      width: 18px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-meta {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid #1e293b;
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+    .sidebar-meta strong { color: #e2e8f0; }
+
+    /* Main Content */
+    .main {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 40px 44px 80px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #064e3b 100%);
+      color: #f8fafc;
+      border-radius: 18px;
+      padding: 36px 40px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 36px;
+    }
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+    .hero p {
+      margin: 0;
+      font-size: 15px;
+      color: #cbd5e1;
+      max-width: 860px;
+    }
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+    .hero-stat {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .hero-stat .val {
+      font-size: 20px;
+      font-weight: 800;
+      color: #34d399;
+      line-height: 1.1;
+    }
+    .hero-stat .lbl {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    /* Sections */
+    section {
+      margin-bottom: 44px;
+      scroll-margin-top: 24px;
+    }
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .section-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .section-intro {
+      margin: 0 0 20px;
+      color: var(--text-muted);
+      font-size: 14.5px;
+      max-width: 900px;
+    }
+
+    /* Cards & Diagrams */
+    .diagram-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px 16px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+    .diagram-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .diagram-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .diagram-wrap {
+      width: 100%;
+      overflow-x: auto;
+      cursor: zoom-in;
+      border-radius: 10px;
+      transition: box-shadow 0.15s ease;
+    }
+    .diagram-wrap:hover {
+      box-shadow: 0 0 0 2px var(--emerald-border);
+    }
+    .diagram-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 820px;
+    }
+    .enlarge-btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      border-radius: 7px;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .enlarge-btn:hover {
+      background: var(--emerald);
+      color: #ffffff;
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lightbox.open {
+      display: flex;
+    }
+    .lightbox-panel {
+      background: #ffffff;
+      border-radius: 16px;
+      width: 95vw;
+      max-width: 1500px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+    .lightbox-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    .lightbox-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .lightbox-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .lb-btn {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .lb-btn:hover {
+      background: var(--surface-alt);
+    }
+    .lb-close {
+      background: var(--slate-dark);
+      color: #ffffff;
+      border-color: var(--slate-dark);
+    }
+    .lb-close:hover {
+      background: #334155;
+    }
+    .lightbox-body {
+      flex: 1;
+      overflow: auto;
+      padding: 24px;
+      background: #ffffff;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+    }
+    .lightbox-stage {
+      width: 100%;
+      transform-origin: top center;
+      transition: width 0.15s ease;
+    }
+    .lightbox-stage svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .diagram-caption {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--text-subtle);
+      background: var(--surface-alt);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+
+    /* Principles Grid */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .pill-emerald { background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-border); }
+    .pill-indigo  { background: var(--indigo-soft); color: var(--indigo); border: 1px solid var(--indigo-border); }
+    .pill-rose    { background: var(--rose-soft); color: var(--rose); border: 1px solid var(--rose-border); }
+
+    /* Tables */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    thead {
+      background: var(--surface-alt);
+    }
+    th {
+      text-align: left;
+      padding: 11px 16px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1.5px 5px;
+      border-radius: 5px;
+    }
+
+    .callout {
+      border-left: 4px solid var(--emerald);
+      background: var(--emerald-soft);
+      border-radius: 0 10px 10px 0;
+      padding: 14px 18px;
+      font-size: 13.5px;
+      color: #064e3b;
+      margin: 16px 0;
+    }
+    .callout strong { color: #022c22; }
+
+    @media (max-width: 980px) {
+      .page-shell { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; }
+      .main { padding: 24px 18px 60px; }
+      .hero-stats, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .sidebar { display: none; }
+      .page-shell { grid-template-columns: 1fr; }
+      .main { max-width: 100%; padding: 0; }
+      .diagram-card, .card, .table-card { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Sticky Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">CL</div>
+        <div>
+          <div class="brand-title">Clear<span>Ledger</span></div>
+          <div class="brand-sub">Visual Architecture Guide</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-label">Architecture Sections</div>
+        <ul class="nav-list">
+          <li><a href="#mental-model"><span class="nav-num">01</span>How Every Invoice Flows</a></li>
+          <li><a href="#principles"><span class="nav-num">02</span>Core Design Principles</a></li>
+          <li><a href="#topology"><span class="nav-num">03</span>System Topology &amp; Security</a></li>
+          <li><a href="#data-schemas"><span class="nav-num">04</span>Database Schemas &amp; Precision</a></li>
+          <li><a href="#rag"><span class="nav-num">05</span>Retrieval-Augmented Generation</a></li>
+          <li><a href="#controls-auth"><span class="nav-num">06</span>Controls, Auth &amp; Rollout</a></li>
+          <li><a href="#aws-cloud"><span class="nav-num">07</span>AWS Cloud Architecture</a></li>
+        </ul>
+      </div>
+
+      <div class="sidebar-meta">
+        <strong>System Snapshot</strong><br />
+        6 ECS Fargate services · 4 PostgreSQL schemas (22 tables) · 13 MCP tools · 60 automated CI evals · $0.00 dollar-leakage gate.
+      </div>
+    </aside>
+
+    <!-- Main Document -->
+    <main class="main">
+      <!-- Hero -->
+      <header class="hero">
+        <div class="hero-eyebrow">Autonomous Financial Reconciliation &amp; Controls Platform</div>
+        <h1>ClearLedger System Architecture</h1>
+        <p>
+          ClearLedger automates invoice-to-PO-to-bank reconciliation across multiple legal entities and currencies. Clean matches reconcile automatically in deterministic code (NO LLM). Exceptions requiring reasoning or judgment — such as parsing unstructured invoice PDFs or remittance emails, interpreting active vendor contracts, diagnosing mismatched records, or drafting dispute notices — are passed to an AI model, while all accounting math and fraud checks stay in deterministic code. Whenever an item exceeds automated posting caps, fails a policy check, triggers a fraud hold, or operates in Assisted Review mode, ClearLedger hands it off to a human reviewer (AP Clerk or Financial Controller) for sign-off before any journal entry is posted, and archives an immutable audit record for every decision.
+        </p>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <div class="val">70–85%</div>
+            <div class="lbl">Clean matches processed in deterministic code (NO LLM)</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">$0.00</div>
+            <div class="lbl">Hard dollar-leakage gate across evals &amp; parallel rollout</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">6 Services</div>
+            <div class="lbl">Strict isolation (only Gateway holds AI provider keys)</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">4 Schemas</div>
+            <div class="lbl">ClearLedger state separated from customer ERP stand-ins</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- SECTION 1: MENTAL MODEL -->
+      <section id="mental-model">
+        <div class="section-header">
+          <span class="section-badge">01 · Start Here</span>
+          <h2>How Every Invoice Flows Through ClearLedger</h2>
+        </div>
+        <p class="section-intro">
+          Anything that can be handled deterministically — arithmetic, totals, exact 2-way/3-way matching, FX conversions, duplicate/structuring rules, and debit-equals-credit checks — is executed strictly in code (and not processed by an AI model). Only tasks that require reasoning or judgment — such as parsing unstructured invoice PDFs or remittance emails, interpreting vendor contract clauses, diagnosing conflicting records, and drafting policy-cited dispute notices — are sent to an AI model. Every AI recommendation still passes deterministic financial controls and, when required, human Controller sign-off before anything posts to the ledger.
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Diagram 1 — End-to-End Invoice Reconciliation &amp; Controls Pipeline</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#10b981;"></span>Deterministic Code (NO LLM)</span>
+              <span class="legend-item"><span class="dot" style="background:#6366f1;"></span>AI Reasoning &amp; Policy Lookup</span>
+              <span class="legend-item"><span class="dot" style="background:#f59e0b;"></span>Human Reviewer Handoff</span>
+              <span class="legend-item"><span class="dot" style="background:#e11d48;"></span>Hard Fraud &amp; Policy Gate</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Invoice reconciliation lifecycle diagram">
+              <defs>
+                <marker id="arr-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+                </marker>
+                <marker id="arr-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+                </marker>
+                <marker id="arr-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5"/>
+                </marker>
+                <filter id="soft-shadow" x="-5%" y="-5%" width="110%" height="115%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.06"/>
+                </filter>
+              </defs>
+
+              <!-- Background Track Bands -->
+              <rect x="204" y="14" width="902" height="110" rx="12" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.2"/>
+              <text x="220" y="35" font-size="11" font-weight="700" fill="#047857" letter-spacing="0.05em">FAST PATH — 70–85% OF VOLUME · SYNCHRONOUS SQL + PYTHON DECIMAL · NO LLM</text>
+
+              <rect x="204" y="140" width="902" height="266" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="6 4"/>
+              <text x="220" y="161" font-size="11" font-weight="700" fill="#4338ca" letter-spacing="0.05em">EXCEPTION PATH — 15–30% OF VOLUME · AI INVESTIGATION + DETERMINISTIC CONTROLS + HUMAN HANDOFF</text>
+
+              <!-- Input Node -->
+              <g filter="url(#soft-shadow)">
+                <rect x="14" y="120" width="156" height="134" rx="12" fill="#0f172a"/>
+                <text x="92" y="150" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">Incoming Batch</text>
+                <text font-weight="500" x="92" y="173" text-anchor="middle" font-size="11" fill="#ffffff">Invoices &amp; PDFs</text>
+                <text font-weight="500" x="92" y="191" text-anchor="middle" font-size="11" fill="#ffffff">Purchase Orders</text>
+                <text font-weight="500" x="92" y="209" text-anchor="middle" font-size="11" fill="#ffffff">Goods Receipts</text>
+                <text font-weight="500" x="92" y="227" text-anchor="middle" font-size="11" fill="#ffffff">Bank Wires / .eml</text>
+              </g>
+
+              <!-- Fast Path Boxes -->
+              <g filter="url(#soft-shadow)">
+                <rect x="224" y="50" width="254" height="60" rx="10" fill="#ffffff" stroke="#10b981" stroke-width="1.5"/>
+                <text x="351" y="74" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">Exact 2-Way / 3-Way Matcher</text>
+                <text x="351" y="93" text-anchor="middle" font-size="10.5" fill="#1e293b">Qty, price, tax ≤ $0.05 · No flags</text>
+              </g>
+              <g filter="url(#soft-shadow)">
+                <rect x="526" y="50" width="256" height="60" rx="10" fill="#ffffff" stroke="#10b981" stroke-width="1.5"/>
+                <text x="654" y="74" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">Reconcile in One Transaction</text>
+                <text x="654" y="93" text-anchor="middle" font-size="10.5" fill="#1e293b">Mark Invoice &amp; Bank Row RECONCILED</text>
+              </g>
+              <g filter="url(#soft-shadow)">
+                <rect x="830" y="50" width="256" height="60" rx="10" fill="#059669"/>
+                <text x="958" y="74" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Audit Event Recorded</text>
+                <text font-weight="500" x="958" y="93" text-anchor="middle" font-size="10.5" fill="#ffffff">SHA-256 hash · NO LLM invoked</text>
+              </g>
+
+              <!-- Fast Path Arrows -->
+              <path d="M 170 156 L 190 156 L 190 80 L 222 80" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arr-emerald)"/>
+              <line x1="478" y1="80" x2="524" y2="80" stroke="#059669" stroke-width="2" marker-end="url(#arr-emerald)"/>
+              <line x1="782" y1="80" x2="828" y2="80" stroke="#059669" stroke-width="2" marker-end="url(#arr-emerald)"/>
+
+              <!-- Exception Path Row 1 -->
+              <g filter="url(#soft-shadow)">
+                <rect x="224" y="178" width="192" height="78" rx="10" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
+                <text x="320" y="201" text-anchor="middle" font-size="12" font-weight="700" fill="#3730a3">1. Ingest &amp; Gather</text>
+                <text x="320" y="220" text-anchor="middle" font-size="10.5" fill="#1e293b">Fetch ERP via erp-mcp</text>
+                <text x="320" y="237" text-anchor="middle" font-size="10.5" fill="#1e293b">Parse PDFs &amp; emails</text>
+              </g>
+              <g filter="url(#soft-shadow)">
+                <rect x="444" y="178" width="204" height="78" rx="10" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
+                <text x="546" y="201" text-anchor="middle" font-size="12" font-weight="700" fill="#3730a3">2. Policy Lookup</text>
+                <text x="546" y="220" text-anchor="middle" font-size="10.5" fill="#1e293b">Active clauses on tx_date</text>
+                <text x="546" y="237" text-anchor="middle" font-size="10.5" fill="#1e293b">Vector + BM25 hybrid</text>
+              </g>
+              <g filter="url(#soft-shadow)">
+                <rect x="676" y="178" width="198" height="78" rx="10" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
+                <text x="775" y="201" text-anchor="middle" font-size="12" font-weight="700" fill="#3730a3">3. Investigate</text>
+                <text x="775" y="220" text-anchor="middle" font-size="10.5" fill="#1e293b">Verified Decimal tools</text>
+                <text x="775" y="237" text-anchor="middle" font-size="10.5" fill="#1e293b">Draft AJE / Dispute</text>
+              </g>
+              <g filter="url(#soft-shadow)">
+                <rect x="902" y="178" width="184" height="78" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="1.8"/>
+                <text x="994" y="201" text-anchor="middle" font-size="12" font-weight="800" fill="#be123c">4. Verify Controls</text>
+                <text x="994" y="220" text-anchor="middle" font-size="10.5" font-weight="600" fill="#9f1239">100% Python · NO LLM</text>
+                <text x="994" y="237" text-anchor="middle" font-size="10.5" fill="#881337">Balance &amp; fraud rules</text>
+              </g>
+
+              <!-- Exception Path Row 1 Arrows -->
+              <path d="M 170 217 L 222 217" fill="none" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr-indigo)"/>
+              <line x1="416" y1="217" x2="442" y2="217" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr-indigo)"/>
+              <line x1="648" y1="217" x2="674" y2="217" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr-indigo)"/>
+              <line x1="874" y1="217" x2="900" y2="217" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr-indigo)"/>
+
+              <!-- Exception Path Row 2 (HITL + Commit) -->
+              <g filter="url(#soft-shadow)">
+                <rect x="224" y="298" width="414" height="90" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.8"/>
+                <text x="431" y="322" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">5. Human Review Checkpoint (LangGraph Pause)</text>
+                <text x="431" y="342" text-anchor="middle" font-size="10.5" fill="#78350f">Controller reviews evidence, cited clauses &amp; JE preview</text>
+                <text x="431" y="360" text-anchor="middle" font-size="10.5" fill="#78350f">Enforces Segregation of Duties (approver ≠ preparer)</text>
+                <text x="431" y="376" text-anchor="middle" font-size="10" fill="#92400e">State saved in PostgreSQL · survives worker restarts</text>
+              </g>
+              <g filter="url(#soft-shadow)">
+                <rect x="676" y="298" width="410" height="90" rx="10" fill="#0f172a"/>
+                <text x="881" y="322" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">6. Signed Ledger Post &amp; Immutable Audit Bundle</text>
+                <text font-weight="500" x="881" y="342" text-anchor="middle" font-size="10.5" fill="#ffffff">HS256 approval token verified by erp-mcp</text>
+                <text font-weight="500" x="881" y="360" text-anchor="middle" font-size="10.5" fill="#ffffff">Posts balanced adjusting journal entry to ledger</text>
+                <text font-weight="500" x="881" y="376" text-anchor="middle" font-size="10" fill="#ffffff">Archives SHA-256 JSON evidence bundle in private S3</text>
+              </g>
+
+              <!-- Flow from Verify Controls down to Row 2 -->
+              <path d="M 994 256 L 994 277 L 431 277 L 431 296" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+              <text x="712" y="271" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e293b">Exceeds cap, Assisted Review mode, or fraud hold → Hand off to human</text>
+              <line x1="638" y1="343" x2="674" y2="343" stroke="#475569" stroke-width="2" marker-end="url(#arr-slate)"/>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            <strong>Key takeaway:</strong> Deterministic code resolves every clean invoice with zero AI involvement. Flagged exceptions use AI strictly for unstructured reasoning, then pass deterministic Python controls and human approval before any entry posts.
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: CORE PRINCIPLES -->
+      <section id="principles">
+        <div class="section-header">
+          <span class="section-badge">02 · Design Philosophy</span>
+          <h2>Three Core Engineering Principles</h2>
+        </div>
+        <div class="grid-3">
+          <div class="card">
+            <span class="pill pill-emerald">Deterministic Math &amp; Rules</span>
+            <h3>Code Calculates; AI Reasons</h3>
+            <p>
+              Totals, line rollups, ECB FX conversions, tax tolerances, duplicate/structuring detection, and debit-equals-credit balance checks execute strictly in verified SQL and Python <code>Decimal</code>. AI models are invoked only for unstructured PDF/email parsing, contract interpretation, and dispute drafting.
+            </p>
+          </div>
+          <div class="card">
+            <span class="pill pill-indigo">Date-Accurate Citations</span>
+            <h3>Temporal, Hybrid Retrieval</h3>
+            <p>
+              Vendors update their rate cards (such as H1 vs. H2 pricing schedules) and companies revise accounting or approval policies over time, causing older agreements to expire. ClearLedger filters every lookup by <code>effective_from &lt;= tx_date &lt;= effective_to</code> in PostgreSQL first so each invoice is checked only against the contract and policy active on its transaction date, then combines dense vector search with exact keyword matching (BM25) and reranking.
+            </p>
+          </div>
+          <div class="card">
+            <span class="pill pill-rose">Controls &amp; Zero Leakage</span>
+            <h3>Adversarial Safety First</h3>
+            <p>
+              Every release passes 60 automated offline evaluation cases (30 operational, 18 fraud and prompt-injection red-team tests, 12 temporal retrieval checks) plus parallel rollout validation requiring <strong>$0.00 dollar leakage</strong> before automated posting can be enabled.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: SYSTEM TOPOLOGY & SECURITY BOUNDARIES -->
+      <section id="topology">
+        <div class="section-header">
+          <span class="section-badge">03 · Runtime Topology</span>
+          <h2>Six Services &amp; Security Boundaries</h2>
+        </div>
+        <p class="section-intro">
+          ClearLedger separates responsibilities into six services so browser traffic, database access, customer ERP connections, and AI provider credentials remain strictly isolated. <strong>Only <code>gateway</code></strong> holds external AI API keys or AWS Bedrock permissions.
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Diagram 2 — Service Topology, Network &amp; Credential Perimeters</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#0284c7;"></span>Edge &amp; Web UI</span>
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>Core Services &amp; Queues</span>
+              <span class="legend-item"><span class="dot" style="background:#d97706;"></span>Customer ERP Boundary</span>
+              <span class="legend-item"><span class="dot" style="background:#e11d48;"></span>Single-Egress Model Gateway</span>
+              <span class="legend-item"><span class="dot" style="background:#6366f1;"></span>Data &amp; Observability</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ClearLedger service topology and security boundaries">
+              <defs>
+                <marker id="a2-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+                </marker>
+                <marker id="a2-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+                </marker>
+                <marker id="a2-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+                </marker>
+              </defs>
+
+              <!-- ZONE 1: EDGE & UI -->
+              <rect x="14" y="14" width="1092" height="98" rx="12" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.3"/>
+              <text x="28" y="34" font-size="11" font-weight="700" fill="#0369a1" letter-spacing="0.05em">PUBLIC EDGE &amp; USER INTERFACE (ZERO DB / ZERO AWS / ZERO AI CREDENTIALS)</text>
+
+              <rect x="30" y="46" width="250" height="52" rx="9" fill="#ffffff" stroke="#0284c7" stroke-width="1.4"/>
+              <text x="155" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#0c4a6e">Finance Users</text>
+              <text x="155" y="86" text-anchor="middle" font-size="10" fill="#1e293b">AP Clerk · Controller · Auditor · Admin</text>
+
+              <rect x="330" y="46" width="336" height="52" rx="9" fill="#ffffff" stroke="#0284c7" stroke-width="1.4"/>
+              <text x="498" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#0c4a6e">CloudFront (HTTPS) → ALB</text>
+              <text x="498" y="86" text-anchor="middle" font-size="10.5" fill="#1e293b">Enforces X-Origin-Verify header (403 direct)</text>
+
+              <rect x="716" y="46" width="374" height="52" rx="9" fill="#0284c7"/>
+              <text x="903" y="68" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">web · Next.js Finance Dashboard</text>
+              <text font-weight="500" x="903" y="86" text-anchor="middle" font-size="10.5" fill="#ffffff">Overview · Queue · JEs · Audit · Parallel Rollout</text>
+
+              <line x1="280" y1="72" x2="328" y2="72" stroke="#334155" stroke-width="1.8" marker-end="url(#a2-dark)"/>
+              <line x1="666" y1="72" x2="714" y2="72" stroke="#334155" stroke-width="1.8" marker-end="url(#a2-dark)"/>
+
+              <!-- ZONE 2: CORE SERVICES (LEFT) -->
+              <rect x="14" y="132" width="540" height="314" rx="12" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.3"/>
+              <text x="28" y="152" font-size="11" font-weight="700" fill="#047857" letter-spacing="0.05em">CLEARLEDGER CORE SERVICES (PRIVATE INTERNAL MESH · ZERO API KEYS)</text>
+
+              <rect x="32" y="166" width="504" height="68" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.6"/>
+              <text x="284" y="189" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">api · FastAPI Service</text>
+              <text x="284" y="207" text-anchor="middle" font-size="10.5" fill="#1e293b">RS256 OIDC/JWT Auth + RBAC/SoD · Fast-Path 3-Way Matcher</text>
+              <text x="284" y="223" text-anchor="middle" font-size="10.5" fill="#1e293b">REST API · Human Approval Resume · S3 Audit Bundle Proxy</text>
+
+              <!-- Two SQS Queues -->
+              <rect x="32" y="258" width="242" height="52" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="1.3"/>
+              <text x="153" y="280" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">SQS: reconciliation-exceptions</text>
+              <text x="153" y="297" text-anchor="middle" font-size="10" fill="#047857">+ Dead-Letter Queue (Alarmed)</text>
+
+              <rect x="294" y="258" width="242" height="52" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="1.3" stroke-dasharray="4 3"/>
+              <text x="415" y="280" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">SQS: shadow-fanout</text>
+              <text x="415" y="297" text-anchor="middle" font-size="10" fill="#047857">Parallel evaluation mirror + DLQ</text>
+
+              <!-- Worker Box -->
+              <rect x="32" y="334" width="504" height="96" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.6"/>
+              <text x="284" y="357" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">worker · LangGraph + MCP Client</text>
+              <text x="284" y="376" text-anchor="middle" font-size="10.5" fill="#1e293b">Live Runner: 6-node stateful workflow · Postgres HITL checkpoints</text>
+              <text x="284" y="394" text-anchor="middle" font-size="10.5" fill="#1e293b">Deterministic Controls Verifier · Immutable S3 Audit Bundle Writer</text>
+              <text x="284" y="413" text-anchor="middle" font-size="10.5" fill="#115e59">Shadow Runner: Read-only parallel evaluator · $0.00 leakage gate</text>
+
+              <!-- Internal Core Arrows -->
+              <path d="M 498 98 L 498 118 L 284 118 L 284 164" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#a2-dark)"/>
+              <path d="M 903 98 L 903 118 L 498 118" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <line x1="153" y1="234" x2="153" y2="256" stroke="#334155" stroke-width="1.8" marker-end="url(#a2-dark)"/>
+              <line x1="415" y1="234" x2="415" y2="256" stroke="#334155" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#a2-dark)"/>
+              <line x1="153" y1="310" x2="153" y2="332" stroke="#334155" stroke-width="1.8" marker-end="url(#a2-dark)"/>
+              <line x1="415" y1="310" x2="415" y2="332" stroke="#334155" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#a2-dark)"/>
+
+              <!-- ZONE 3: CUSTOMER SYSTEMS BOUNDARY (TOP RIGHT) -->
+              <rect x="576" y="132" width="530" height="114" rx="12" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.4"/>
+              <text x="592" y="152" font-size="11" font-weight="700" fill="#b45309" letter-spacing="0.05em">CUSTOMER ERP &amp; BANK BOUNDARY (SWAPPABLE VIA MCP)</text>
+
+              <rect x="594" y="166" width="494" height="64" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.6"/>
+              <text x="841" y="190" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">erp-mcp · Streamable HTTP MCP Server</text>
+              <text x="841" y="210" text-anchor="middle" font-size="10.5" fill="#1e293b">12 read tools (POs, GRs, Vendors, FX, Bank) + signed post_journal_entry</text>
+
+              <!-- ZONE 4: SINGLE-EGRESS MODEL GATEWAY (MIDDLE RIGHT) -->
+              <rect x="576" y="264" width="530" height="182" rx="12" fill="#fff1f2" stroke="#fda4af" stroke-width="1.6"/>
+              <text x="592" y="284" font-size="11" font-weight="700" fill="#be123c" letter-spacing="0.05em">SINGLE-EGRESS MODEL GATEWAY (ONLY SERVICE WITH API KEYS &amp; BEDROCK)</text>
+
+              <rect x="594" y="298" width="286" height="68" rx="10" fill="#ffffff" stroke="#e11d48" stroke-width="1.6"/>
+              <text x="737" y="320" text-anchor="middle" font-size="12.5" font-weight="700" fill="#9f1239">gateway · FastAPI Router</text>
+              <text x="737" y="338" text-anchor="middle" font-size="10.5" fill="#1e293b">/v1/chat · /v1/embed · /v1/rerank</text>
+              <text x="737" y="354" text-anchor="middle" font-size="9.5" fill="#1e293b">Retries · Circuit Breaker · Sheds shadow @ 80%</text>
+
+              <rect x="900" y="298" width="188" height="68" rx="10" fill="#ffffff" stroke="#e11d48" stroke-width="1.3"/>
+              <text x="994" y="320" text-anchor="middle" font-size="12" font-weight="700" fill="#9f1239">Redis</text>
+              <text x="994" y="338" text-anchor="middle" font-size="10.5" fill="#1e293b">RPM / TPM rate limits</text>
+              <text x="994" y="354" text-anchor="middle" font-size="10.5" fill="#1e293b">Daily USD spend caps</text>
+
+              <rect x="594" y="384" width="154" height="46" rx="8" fill="#0f172a"/>
+              <text x="671" y="404" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">Anthropic Direct</text>
+              <text font-weight="500" x="671" y="419" text-anchor="middle" font-size="9.5" fill="#ffffff">Haiku 4.5 / Sonnet 4.6</text>
+
+              <rect x="764" y="384" width="154" height="46" rx="8" fill="#475569"/>
+              <text x="841" y="404" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">AWS Bedrock</text>
+              <text font-weight="500" x="841" y="419" text-anchor="middle" font-size="9.5" fill="#ffffff">Automatic Failover</text>
+
+              <rect x="934" y="384" width="154" height="46" rx="8" fill="#334155"/>
+              <text x="1011" y="404" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">Voyage AI</text>
+              <text font-weight="500" x="1011" y="419" text-anchor="middle" font-size="9.5" fill="#ffffff">finance-2 &amp; rerank-2.5</text>
+
+              <!-- Gateway Arrows -->
+              <line x1="880" y1="332" x2="898" y2="332" stroke="#e11d48" stroke-width="1.6" marker-end="url(#a2-rose)"/>
+              <line x1="671" y1="366" x2="671" y2="382" stroke="#e11d48" stroke-width="1.6" marker-end="url(#a2-rose)"/>
+              <line x1="780" y1="366" x2="820" y2="382" stroke="#e11d48" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#a2-rose)"/>
+              <line x1="836" y1="366" x2="985" y2="382" stroke="#e11d48" stroke-width="1.4" marker-end="url(#a2-rose)"/>
+
+              <!-- Worker to MCP & Gateway Arrows -->
+              <path d="M 536 360 L 558 360 L 558 198 L 592 198" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#a2-amber)"/>
+              <line x1="536" y1="382" x2="592" y2="336" stroke="#e11d48" stroke-width="2" marker-end="url(#a2-rose)"/>
+
+              <!-- ZONE 5: STORAGE & TELEMETRY (BOTTOM) -->
+              <rect x="14" y="466" width="540" height="140" rx="12" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.3"/>
+              <text x="28" y="486" font-size="11" font-weight="700" fill="#4338ca" letter-spacing="0.05em">DATA, VECTORS &amp; IMMUTABLE AUDIT STORAGE</text>
+
+              <rect x="32" y="500" width="244" height="88" rx="10" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+              <text x="154" y="523" text-anchor="middle" font-size="12.5" font-weight="700" fill="#3730a3">PostgreSQL</text>
+              <text x="154" y="541" text-anchor="middle" font-size="10.5" fill="#1e293b">4 Schemas · 22 Tables</text>
+              <text x="154" y="558" text-anchor="middle" font-size="10.5" fill="#1e293b">pgvector (1024-dim HNSW)</text>
+              <text x="154" y="575" text-anchor="middle" font-size="10.5" fill="#1e293b">LangGraph HITL Checkpoints</text>
+
+              <rect x="292" y="500" width="244" height="88" rx="10" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+              <text x="414" y="523" text-anchor="middle" font-size="12.5" font-weight="700" fill="#3730a3">Encrypted S3 Bucket</text>
+              <text x="414" y="541" text-anchor="middle" font-size="10.5" fill="#1e293b">Digital &amp; Scanned Invoice PDFs</text>
+              <text x="414" y="558" text-anchor="middle" font-size="10.5" fill="#1e293b">Remittance .eml &amp; Policy Texts</text>
+              <text x="414" y="575" text-anchor="middle" font-size="10.5" fill="#1e293b">SHA-256 SOX Audit Bundles</text>
+
+              <rect x="576" y="466" width="530" height="140" rx="12" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.3"/>
+              <text x="592" y="486" font-size="11" font-weight="700" fill="#0f172a" letter-spacing="0.05em">DUAL OBSERVABILITY &amp; EVALUATION LAYER</text>
+
+              <rect x="594" y="500" width="296" height="88" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.4"/>
+              <text x="742" y="523" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">observability · Bundled Stack</text>
+              <text x="742" y="541" text-anchor="middle" font-size="10.5" fill="#1e293b">OTel Collector → Prometheus + Alerts</text>
+              <text x="742" y="558" text-anchor="middle" font-size="10.5" fill="#1e293b">Tempo (Traces) · Loki (JSON Logs)</text>
+              <text x="742" y="575" text-anchor="middle" font-size="10.5" fill="#065f46">Grafana (3 Pre-Provisioned Dashboards)</text>
+
+              <rect x="906" y="500" width="182" height="88" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.4"/>
+              <text x="997" y="523" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">LangSmith &amp; Evals</text>
+              <text x="997" y="541" text-anchor="middle" font-size="10.5" fill="#1e293b">60 Offline CI Cases ($0)</text>
+              <text x="997" y="558" text-anchor="middle" font-size="10.5" fill="#1e293b">Citation Faithfulness</text>
+              <text x="997" y="575" text-anchor="middle" font-size="10.5" fill="#1e293b">Optional Trace Sync</text>
+
+              <!-- Core to Storage & Telemetry Connectors -->
+              <line x1="154" y1="430" x2="154" y2="498" stroke="#4f46e5" stroke-width="1.8" marker-end="url(#a2-dark)"/>
+              <line x1="414" y1="430" x2="414" y2="498" stroke="#4f46e5" stroke-width="1.8" marker-end="url(#a2-dark)"/>
+              <line x1="742" y1="446" x2="742" y2="498" stroke="#475569" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#a2-dark)"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Role in the System</th>
+                <th>Security &amp; Credential Boundary</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>web</code></td>
+                <td>Surfaces the browser-based finance dashboard for all user roles — Executive Overview metrics, the Exception Review Queue, posted Journal Entries, Audit &amp; Evidence downloads, and Parallel Rollout controls — and handles user sign-in and legal-entity switching.</td>
+                <td>Public HTTPS via CloudFront/ALB; holds zero DB, AWS, or AI credentials; sends user Bearer JWT to <code>api</code>.</td>
+              </tr>
+              <tr>
+                <td><code>api</code></td>
+                <td>Central backend entry point that authenticates users, enforces role permissions and Segregation of Duties, runs fast-path deterministic 2-way/3-way invoice matching, queues exceptions to SQS, records human approval/rejection decisions, serves dashboard metrics, and streams archived S3 audit bundles to authorized reviewers.</td>
+                <td>Internal DB, S3, and SQS access; <strong>zero AI API keys or Bedrock IAM permissions</strong>.</td>
+              </tr>
+              <tr>
+                <td><code>erp-mcp</code></td>
+                <td>Standardized Model Context Protocol (MCP) adapter server sitting in front of procurement, subledger, and bank systems. Exposes 12 read tools (POs, goods receipts, vendors, bank history, FX rates, fiscal periods, remittances) plus a cryptographically signed write tool (<code>post_journal_entry</code>) so reconciliation logic stays decoupled from specific ERP vendors.</td>
+                <td>Internal-only over Docker / Cloud Map with constant-time Bearer token auth; rejects unsigned ledger writes.</td>
+              </tr>
+              <tr>
+                <td><code>gateway</code></td>
+                <td>Single controlled exit point for all AI chat, embedding, and reranking requests. Routes fast vs. reasoning tiers, enforces per-minute rate limits and daily USD spend budgets in Redis (shedding parallel evaluation traffic first at 80%), and automatically fails over from Anthropic Direct to AWS Bedrock if the primary provider degrades.</td>
+                <td><strong>Only service</strong> holding Anthropic/Voyage keys and <code>bedrock:InvokeModel</code> IAM permissions; requires <code>X-Gateway-Key</code>.</td>
+              </tr>
+              <tr>
+                <td><code>worker</code></td>
+                <td>Background processor that consumes flagged exceptions from SQS queues, retrieves cross-system ERP records via <code>erp-mcp</code>, looks up active policy clauses, runs verified Python accounting math and deterministic fraud checks, pauses in PostgreSQL for human sign-off, writes SHA-256 SOX audit bundles to S3 on approval, and executes isolated read-only parallel rollout comparisons.</td>
+                <td>Calls <code>erp-mcp</code> and <code>gateway</code> internally; zero direct external AI egress.</td>
+              </tr>
+              <tr>
+                <td><code>observability</code></td>
+                <td>Collects and visualizes live operational health across all backend services: distributed <strong>traces</strong> (end-to-end timing of API calls, worker investigations, MCP tool calls, and AI gateway requests in Tempo), structured <strong>logs</strong> (JSON service logs linked by <code>trace_id</code> in Loki), operational <strong>metrics</strong> (reconciliation counts, SQS/DLQ depth, Bedrock failover counts, daily AI spend, and $0.00 leakage status in Prometheus), and <strong>alerts</strong> (Alertmanager) — surfaced in three pre-built Grafana dashboards. <em>(Financial SOX audit trails and evidence bundles are stored separately in PostgreSQL and encrypted S3.)</em></td>
+                <td>Internal OTLP telemetry sink; Grafana served behind an authenticated <code>/grafana/</code> route.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 4: DATABASE SCHEMAS & PRECISION -->
+      <section id="data-schemas">
+        <div class="section-header">
+          <span class="section-badge">04 · Data &amp; Schemas</span>
+          <h2>Database Schema Ownership &amp; Financial Precision</h2>
+        </div>
+        <p class="section-intro">
+          ClearLedger stores its own operational tables, RAG chunks, and workflow checkpoints inside a single <strong>PostgreSQL</strong> database. In production, procurement, subledger, and bank records live in the customer's external Enterprise Resource Planning (ERP) and banking systems; for local development, demos, and testing, ClearLedger hosts realistic stand-in tables in separate PostgreSQL schemas accessed strictly through <code>erp-mcp</code>.
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Diagram 3 — PostgreSQL Four-Schema Separation &amp; Object Storage</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>ClearLedger-Owned Schema</span>
+              <span class="legend-item"><span class="dot" style="background:#d97706;"></span>Simulated Customer Stand-In Schemas</span>
+              <span class="legend-item"><span class="dot" style="background:#4f46e5;"></span>Private S3 Object Storage</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PostgreSQL four-schema ownership and S3 storage diagram">
+              <defs>
+                <marker id="a3-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+                </marker>
+              </defs>
+
+              <!-- LEFT: CLEARLEDGER-OWNED SCHEMA -->
+              <rect x="14" y="14" width="444" height="332" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/>
+              <text x="30" y="38" font-size="11.5" font-weight="800" fill="#065f46">CLEARLEDGER-OWNED SCHEMA (clearledger)</text>
+              <text x="30" y="56" font-size="10.5" fill="#0f172a">Hosted by ClearLedger · Zero cross-schema foreign keys</text>
+
+              <rect x="30" y="70" width="412" height="58" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.3"/>
+              <text x="44" y="92" font-size="11.5" font-weight="700" fill="#065f46">Policy &amp; Contract RAG Corpus</text>
+              <text x="44" y="111" font-size="10.5" fill="#1e293b">policy_documents · document_chunks (vector, tsvector, pg_trgm)</text>
+
+              <rect x="30" y="138" width="412" height="58" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.3"/>
+              <text x="44" y="160" font-size="11.5" font-weight="700" fill="#065f46">Reconciliation &amp; Accounting Controls</text>
+              <text x="44" y="179" font-size="10.5" fill="#1e293b">reconciliation_runs · exceptions · journal_entries (SoD check)</text>
+
+              <rect x="30" y="206" width="412" height="58" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.3"/>
+              <text x="44" y="228" font-size="11.5" font-weight="700" fill="#065f46">Audit, Parallel Rollout &amp; Checkpoints</text>
+              <text x="44" y="247" font-size="10.5" fill="#1e293b">audit_events (SHA-256) · shadow_comparisons · LangGraph state</text>
+
+              <rect x="30" y="276" width="412" height="54" rx="8" fill="#065f46"/>
+              <text x="236" y="299" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">Exact Financial Precision &amp; Legal Entities</text>
+              <text font-weight="500" x="236" y="317" text-anchor="middle" font-size="10.5" fill="#ffffff">NUMERIC(18,4) Decimal · Scoped by entity_code (US-HQ / EU-SUB)</text>
+
+              <!-- CENTER MCP ADAPTER BOUNDARY -->
+              <rect x="478" y="102" width="144" height="156" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" stroke-dasharray="6 4"/>
+              <text x="550" y="142" text-anchor="middle" font-size="12" font-weight="800" fill="#92400e">erp-mcp</text>
+              <text x="550" y="164" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">MCP Boundary</text>
+              <text x="550" y="188" text-anchor="middle" font-size="10" fill="#1e293b">12 read tools +</text>
+              <text x="550" y="204" text-anchor="middle" font-size="10" fill="#1e293b">signed JE write</text>
+              <text x="550" y="228" text-anchor="middle" font-size="9.5" font-weight="600" fill="#92400e">Swappable for</text>
+              <text x="550" y="242" text-anchor="middle" font-size="9.5" font-weight="600" fill="#92400e">live SAP/NetSuite</text>
+
+              <line x1="458" y1="180" x2="476" y2="180" stroke="#d97706" stroke-width="2" marker-end="url(#a3-amber)"/>
+              <line x1="622" y1="180" x2="640" y2="180" stroke="#d97706" stroke-width="2" marker-end="url(#a3-amber)"/>
+
+              <!-- RIGHT: CUSTOMER STAND-IN SCHEMAS + S3 -->
+              <rect x="642" y="14" width="464" height="218" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+              <text x="658" y="38" font-size="11.5" font-weight="800" fill="#92400e">SIMULATED CUSTOMER SCHEMAS (STAND-INS)</text>
+
+              <rect x="658" y="50" width="432" height="50" rx="8" fill="#ffffff" stroke="#f59e0b" stroke-width="1.3"/>
+              <text x="672" y="70" font-size="11.5" font-weight="700" fill="#92400e">procurement (SAP-Style ERP)</text>
+              <text x="672" y="88" font-size="10.5" fill="#1e293b">entities · vendors (bank_updated_at) · POs · goods_receipts</text>
+
+              <rect x="658" y="108" width="432" height="50" rx="8" fill="#ffffff" stroke="#f59e0b" stroke-width="1.3"/>
+              <text x="672" y="128" font-size="11.5" font-weight="700" fill="#92400e">subledger (NetSuite-Style AP/AR)</text>
+              <text x="672" y="146" font-size="10.5" fill="#1e293b">gl_accounts · fiscal_periods · fx_rates · invoices · credit_memos</text>
+
+              <rect x="658" y="166" width="432" height="50" rx="8" fill="#ffffff" stroke="#f59e0b" stroke-width="1.3"/>
+              <text x="672" y="186" font-size="11.5" font-weight="700" fill="#92400e">bank (Bank Settlement &amp; Remittance Feed)</text>
+              <text x="672" y="204" font-size="10.5" fill="#1e293b">bank_transactions (linked to S3 remittance .eml advices)</text>
+
+              <!-- S3 Box Bottom Right -->
+              <rect x="642" y="246" width="464" height="100" rx="12" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+              <text x="658" y="270" font-size="11.5" font-weight="800" fill="#3730a3">ENCRYPTED S3 BUCKET (UNSTRUCTURED &amp; AUDIT)</text>
+              <text x="658" y="292" font-size="10.5" fill="#0f172a">• Digital &amp; grainy scanned vendor invoice PDFs</text>
+              <text x="658" y="311" font-size="10.5" fill="#0f172a">• Unstructured lump-sum remittance emails (.eml) &amp; policy texts</text>
+              <text x="658" y="330" font-size="10.5" fill="#0f172a">• Immutable SHA-256 JSON SOX audit bundles (7-yr lock in prod)</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: RETRIEVAL-AUGMENTED GENERATION (RAG) -->
+      <section id="rag">
+        <div class="section-header">
+          <span class="section-badge">05 · Grounded Knowledge</span>
+          <h2>Retrieval-Augmented Generation (RAG): Building &amp; Querying</h2>
+        </div>
+        <p class="section-intro">
+          General-purpose AI models do not know a company's private GAAP accounting rules or active vendor contracts — and pricing schedules change over time. <strong>Retrieval-Augmented Generation (RAG)</strong> solves this by looking up the exact active policy and contract clauses for each flagged invoice and passing those verified excerpts to the AI model as evidence, so every recommendation carries auditable document and section citations.
+        </p>
+
+        <div class="grid-2">
+          <div class="card">
+            <span class="pill pill-indigo">Why Semantic (Vector) Search Alone Isn't Enough</span>
+            <h3>Meaning + Exact Identifiers = Hybrid Search</h3>
+            <p>
+              <strong>Semantic (vector) search</strong> captures meaning and synonyms — for example, matching an invoice note saying <em>"unexpected delivery charge"</em> to a contract clause titled <em>"Freight Surcharge Cap."</em> However, vectors can blur exact codes. <strong>Exact text search</strong> (PostgreSQL <code>tsvector</code>, <code>pg_trgm</code>, and Okapi BM25) pinpoints exact SKU codes (<code>SKU-CLD-GPU</code>), GL account numbers (<code>GL 5240</code>), and section numbers (<code>Section 4.2(b)</code>). ClearLedger fuses both.
+            </p>
+          </div>
+          <div class="card">
+            <span class="pill pill-rose">Why Effective-Date Filtering Runs First</span>
+            <h3>Zero Expired-Contract Leakage</h3>
+            <p>
+              If an older H1 2026 rate card ($105/hr) and a newer H2 2026 rate card ($115/hr) are both stored in the database, semantic similarity alone will often pull the expired contract. ClearLedger enforces <code>effective_from &lt;= tx_date &lt;= effective_to</code> in PostgreSQL <strong>before</strong> vector or keyword scoring runs, so an October invoice can never retrieve an expired H1 rate — while a historical Q1 invoice still cites the exact H1 rate valid when it was billed.
+            </p>
+          </div>
+        </div>
+
+        <!-- DIAGRAM 4: BUILDING THE RAG INDEX -->
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Diagram 4 — Building the RAG Index (Data Sources &amp; Ingestion Pipeline)</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#0284c7;"></span>Knowledge Data Sources</span>
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>Chunking &amp; Lexical Indexing (NO LLM)</span>
+              <span class="legend-item"><span class="dot" style="background:#e11d48;"></span>Dense Embeddings via Gateway</span>
+              <span class="legend-item"><span class="dot" style="background:#4f46e5;"></span>PostgreSQL Vector &amp; Text Store</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 390" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Building the ClearLedger RAG index from data sources">
+              <defs>
+                <marker id="a4b-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+                </marker>
+                <marker id="a4b-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+                </marker>
+                <marker id="a4b-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+                </marker>
+              </defs>
+
+              <!-- COLUMN 1: DATA SOURCES -->
+              <rect x="14" y="14" width="286" height="362" rx="12" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.4"/>
+              <text x="28" y="36" font-size="11" font-weight="800" fill="#0c4a6e">1. RAG DATA SOURCES</text>
+
+              <rect x="28" y="48" width="258" height="62" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.3"/>
+              <text x="42" y="69" font-size="11.5" font-weight="700" fill="#0c4a6e">Corporate GAAP Policies</text>
+              <text x="42" y="86" font-size="10" fill="#1e293b">Materiality caps ($500 / 450 EUR),</text>
+              <text x="42" y="100" font-size="10" fill="#1e293b">GL 5190 / 5240 / 4910 / 7100 rules</text>
+
+              <rect x="28" y="120" width="258" height="62" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.3"/>
+              <text x="42" y="141" font-size="11.5" font-weight="700" fill="#0c4a6e">Approval &amp; Fraud Policies</text>
+              <text x="42" y="158" font-size="10" fill="#1e293b">Segregation of Duties, clerk caps,</text>
+              <text x="42" y="172" font-size="10" fill="#1e293b">7-day vendor bank-change hold</text>
+
+              <rect x="28" y="192" width="258" height="62" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.3"/>
+              <text x="42" y="213" font-size="11.5" font-weight="700" fill="#0c4a6e">Active Vendor MSAs &amp; Rates</text>
+              <text x="42" y="230" font-size="10" fill="#1e293b">H2 2026 SKU prices, freight caps,</text>
+              <text x="42" y="244" font-size="10" fill="#1e293b">multi-PO &amp; EU-SUB billing terms</text>
+
+              <rect x="28" y="264" width="258" height="62" rx="8" fill="#fff1f2" stroke="#fda4af" stroke-width="1.3"/>
+              <text x="42" y="285" font-size="11.5" font-weight="700" fill="#be123c">Superseded H1 Rate Cards</text>
+              <text x="42" y="302" font-size="10" fill="#881337">Kept with effective_to end dates</text>
+              <text x="42" y="316" font-size="10" fill="#881337">for accurate historical Q1 audits</text>
+
+              <text x="28" y="346" font-size="9.5" font-weight="600" fill="#0c4a6e">Prod: S3 uploads + /api/v1/policies/index</text>
+              <text x="28" y="361" font-size="9.5" font-weight="600" fill="#0c4a6e">Local/Demo: YAML seed + make index-policies</text>
+
+              <!-- COLUMN 2: CHUNKING & METADATA -->
+              <rect x="334" y="96" width="224" height="196" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+              <text x="446" y="122" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065f46">2. Chunk &amp; Tag Metadata</text>
+              <text x="446" y="142" text-anchor="middle" font-size="10" font-weight="600" fill="#065f46">(Deterministic Python)</text>
+              <text x="350" y="168" font-size="10.5" fill="#0f172a">• Split by contract section</text>
+              <text x="350" y="187" font-size="10.5" fill="#0f172a">• Store source text in S3</text>
+              <text x="350" y="206" font-size="10.5" fill="#0f172a">• Attach structured tags:</text>
+              <text x="360" y="225" font-size="10" font-family="ui-monospace, monospace" fill="#1e293b">doc_type · version</text>
+              <text x="360" y="242" font-size="10" font-family="ui-monospace, monospace" fill="#1e293b">vendor_id · entity_code</text>
+              <text x="360" y="259" font-size="10" font-family="ui-monospace, monospace" fill="#1e293b">effective_from / to</text>
+              <text x="360" y="276" font-size="10" font-family="ui-monospace, monospace" fill="#1e293b">section_ref</text>
+
+              <!-- COLUMN 3: DUAL REPRESENTATION (SEMANTIC + LEXICAL) -->
+              <rect x="594" y="48" width="234" height="128" rx="12" fill="#fff1f2" stroke="#e11d48" stroke-width="1.5"/>
+              <text x="711" y="74" text-anchor="middle" font-size="11.5" font-weight="800" fill="#be123c">3a. Dense Embeddings</text>
+              <text x="711" y="94" text-anchor="middle" font-size="10.5" font-weight="600" fill="#9f1239">gateway /v1/embed</text>
+              <text x="711" y="116" text-anchor="middle" font-size="10.5" fill="#0f172a">voyage-finance-2 (default)</text>
+              <text x="711" y="134" text-anchor="middle" font-size="10.5" fill="#0f172a">Bedrock Titan v2 (AWS)</text>
+              <text x="711" y="152" text-anchor="middle" font-size="10.5" fill="#0f172a">$0 stub (CI / offline)</text>
+              <text x="711" y="168" text-anchor="middle" font-size="10" font-weight="700" fill="#be123c">→ 1024-dim vector</text>
+
+              <rect x="594" y="212" width="234" height="128" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+              <text x="711" y="238" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065f46">3b. Exact Text Indexing</text>
+              <text x="711" y="258" text-anchor="middle" font-size="10.5" font-weight="600" fill="#065f46">PostgreSQL Built-In (NO LLM)</text>
+              <text x="711" y="280" text-anchor="middle" font-size="10.5" fill="#0f172a">Persisted tsvector tokens</text>
+              <text x="711" y="298" text-anchor="middle" font-size="10.5" fill="#0f172a">pg_trgm typo trigrams</text>
+              <text x="711" y="316" text-anchor="middle" font-size="10.5" fill="#0f172a">Exact SKUs, GLs &amp; sections</text>
+              <text x="711" y="332" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">→ GIN lexical indexes</text>
+
+              <!-- COLUMN 4: DOCUMENT CHUNKS STORE -->
+              <rect x="864" y="88" width="242" height="212" rx="12" fill="#4f46e5"/>
+              <text x="985" y="118" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff">4. Indexed Knowledge Store</text>
+              <text font-weight="500" x="985" y="140" text-anchor="middle" font-size="10.5" fill="#ffffff">clearledger.document_chunks</text>
+              <rect x="880" y="156" width="210" height="40" rx="7" fill="#312e81"/>
+              <text font-weight="500" x="985" y="180" text-anchor="middle" font-size="10.5" fill="#ffffff">pgvector HNSW Index (1024-dim)</text>
+              <rect x="880" y="204" width="210" height="40" rx="7" fill="#312e81"/>
+              <text font-weight="500" x="985" y="228" text-anchor="middle" font-size="10.5" fill="#ffffff">tsvector + pg_trgm GIN Indexes</text>
+              <rect x="880" y="252" width="210" height="36" rx="7" fill="#312e81"/>
+              <text font-weight="500" x="985" y="274" text-anchor="middle" font-size="10" fill="#ffffff">Swappable: PgVector / Pinecone</text>
+
+              <!-- Arrows -->
+              <line x1="300" y1="194" x2="332" y2="194" stroke="#334155" stroke-width="2" marker-end="url(#a4b-slate)"/>
+              <path d="M 558 164 L 576 164 L 576 112 L 592 112" fill="none" stroke="#e11d48" stroke-width="2" marker-end="url(#a4b-rose)"/>
+              <path d="M 558 224 L 576 224 L 576 276 L 592 276" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#a4b-emerald)"/>
+              <path d="M 828 112 L 846 112 L 846 176 L 862 176" fill="none" stroke="#e11d48" stroke-width="2" marker-end="url(#a4b-rose)"/>
+              <path d="M 828 276 L 846 276 L 846 224 L 862 224" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#a4b-emerald)"/>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            <strong>Ingestion summary:</strong> Every policy and contract section is stored once with explicit validity dates, embedded into a 1024-dim vector through <code>gateway</code>, and indexed for exact lexical search in PostgreSQL — ready for sub-50ms hybrid lookup at runtime.
+          </div>
+        </div>
+
+        <!-- DIAGRAM 5: USING RAG AT RUNTIME -->
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Diagram 5 — Using RAG at Runtime (Query, Hybrid Retrieval, Ranking &amp; Grounded Output)</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#0f172a;"></span>Worker Investigation Query</span>
+              <span class="legend-item"><span class="dot" style="background:#e11d48;"></span>Expired Contract Blocked</span>
+              <span class="legend-item"><span class="dot" style="background:#4f46e5;"></span>Hybrid Recall, BM25 &amp; Rerank</span>
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>Grounded Reasoning &amp; Audit</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Runtime RAG query, retrieval, ranking, and verification flow">
+              <defs>
+                <marker id="a5r-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5"/>
+                </marker>
+                <marker id="a5r-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+                </marker>
+              </defs>
+
+              <!-- STEP 1: QUERY & REWRITE -->
+              <rect x="14" y="14" width="1092" height="66" rx="12" fill="#0f172a"/>
+              <text x="560" y="39" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">1. Worker Exception Query · INV-2026-OP01 (tx_date = 2026-10-15 · VEND-CLOUD · US-HQ · SKU-CLD-GPU)</text>
+              <text font-weight="500" x="560" y="61" text-anchor="middle" font-size="11" fill="#ffffff">Fast-tier query rewrite (gateway /v1/chat) + query embedding (gateway /v1/embed) + mandatory tx_date temporal scope</text>
+
+              <!-- STEP 2: STAGE 1 SQL TEMPORAL FILTER & PARALLEL RECALL -->
+              <rect x="14" y="102" width="1092" height="128" rx="12" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.4"/>
+              <text x="30" y="124" font-size="11.5" font-weight="800" fill="#3730a3">2. STAGE 1 — HARD SQL EFFECTIVE-DATE FILTER &amp; CANDIDATE RECALL (POSTGRESQL)</text>
+              <text x="30" y="143" font-size="10.5" font-family="ui-monospace, monospace" fill="#0f172a">WHERE effective_from &lt;= '2026-10-15' AND (effective_to IS NULL OR '2026-10-15' &lt;= effective_to) AND scope matches vendor/entity</text>
+
+              <rect x="30" y="156" width="320" height="60" rx="8" fill="#fff1f2" stroke="#e11d48" stroke-width="1.4"/>
+              <text x="44" y="176" font-size="11" font-weight="800" fill="#be123c">✕ BLOCKED BEFORE SEARCH</text>
+              <text x="44" y="193" font-size="10.5" fill="#881337">MSA-CLOUD-H1 (v1.0 · $105/hr)</text>
+              <text x="44" y="208" font-size="9.5" fill="#9f1239">Expired 2026-06-30 → 0% leakage</text>
+
+              <rect x="372" y="156" width="348" height="60" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="1.4"/>
+              <text x="386" y="176" font-size="11" font-weight="800" fill="#3730a3">✓ Semantic Recall (pgvector HNSW)</text>
+              <text x="386" y="193" font-size="10.5" fill="#0f172a">Active MSA-CLOUD-H2 + GAAP Policies</text>
+              <text x="386" y="208" font-size="9.5" fill="#1e293b">Matches meaning &amp; finance synonyms</text>
+
+              <rect x="742" y="156" width="348" height="60" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="1.4"/>
+              <text x="756" y="176" font-size="11" font-weight="800" fill="#3730a3">✓ Lexical Recall (tsvector + pg_trgm)</text>
+              <text x="756" y="193" font-size="10.5" fill="#0f172a">Exact hits on SKU-CLD-GPU &amp; GL 5190</text>
+              <text x="756" y="208" font-size="9.5" fill="#1e293b">Catches SKUs, GL codes &amp; typos</text>
+
+              <!-- STEP 3: STAGE 2 BM25 + RRF + RERANK -->
+              <rect x="14" y="252" width="1092" height="72" rx="12" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+              <text x="30" y="274" font-size="11.5" font-weight="800" fill="#3730a3">3. STAGE 2 — STATELESS SCORING, FUSION &amp; RERANKING</text>
+
+              <rect x="30" y="284" width="320" height="30" rx="6" fill="#eef2ff" stroke="#a5b4fc"/>
+              <text x="190" y="303" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3730a3">Okapi BM25 (bm25s · &lt; 2 ms in-process)</text>
+
+              <rect x="384" y="284" width="336" height="30" rx="6" fill="#eef2ff" stroke="#a5b4fc"/>
+              <text x="552" y="303" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3730a3">Reciprocal Rank Fusion (Dense + Lexical)</text>
+
+              <rect x="754" y="284" width="336" height="30" rx="6" fill="#fff1f2" stroke="#e11d48"/>
+              <text x="922" y="303" text-anchor="middle" font-size="10.5" font-weight="700" fill="#be123c">gateway /v1/rerank (rerank-2.5 / $0 noop)</text>
+
+              <line x1="350" y1="299" x2="382" y2="299" stroke="#4f46e5" stroke-width="1.8" marker-end="url(#a5r-indigo)"/>
+              <line x1="720" y1="299" x2="752" y2="299" stroke="#4f46e5" stroke-width="1.8" marker-end="url(#a5r-indigo)"/>
+
+              <!-- STEP 4: GROUNDED OUTPUT & DOWNSTREAM USE -->
+              <rect x="14" y="346" width="1092" height="70" rx="12" fill="#059669"/>
+              <text x="560" y="372" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff">4. Top-5 Active Cited Clauses Returned (doc_id · version · effective window · section_ref)</text>
+              <text font-weight="500" x="560" y="395" text-anchor="middle" font-size="11" fill="#ffffff">Grounds reasoning model + verified by deterministic controls &amp; citation-faithfulness checks → shown in Review Queue &amp; archived in S3</text>
+
+              <!-- Vertical Connectors -->
+              <line x1="560" y1="80" x2="560" y2="100" stroke="#4f46e5" stroke-width="2" marker-end="url(#a5r-indigo)"/>
+              <line x1="560" y1="230" x2="560" y2="250" stroke="#4f46e5" stroke-width="2" marker-end="url(#a5r-indigo)"/>
+              <line x1="560" y1="324" x2="560" y2="344" stroke="#059669" stroke-width="2" marker-end="url(#a5r-emerald)"/>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            <strong>Measured retrieval quality:</strong> Across ClearLedger's 8-case ablation benchmark, combining hybrid retrieval + reranking raises Recall@5 and MRR from <strong>0.75</strong> (text-only) to <strong>1.00</strong> with <strong>0</strong> expired-contract leaks.
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Swappable RAG Adapters (Zero Vendor Lock-In):</strong> The Retrieval-Augmented Generation (RAG) components — the vector database (<code>PgVectorStore</code> by default, <code>PineconeStore</code>, etc.), the embeddings provider (1024-dim <code>voyage-finance-2</code>, AWS <code>amazon.titan-embed-text-v2:0</code>, or a $0 deterministic stub for offline testing), and the reranker (<code>rerank-2.5</code> or a $0 no-op) — are accessed through typed adapter interfaces in <code>clearledger_core/rag</code>. Teams can switch providers or keep all retrieval inside AWS without changing reconciliation or agent code.
+        </div>
+      </section>
+
+      <!-- SECTION 6: CONTROLS, AUTH & PROGRESSIVE ROLLOUT -->
+      <section id="controls-auth">
+        <div class="section-header">
+          <span class="section-badge">06 · Controls &amp; Governance</span>
+          <h2>Authentication, Segregation of Duties &amp; Progressive Rollout</h2>
+        </div>
+        <p class="section-intro">
+          For authentication, ClearLedger pairs a single RS256 OIDC/JWT verification path (plugging into Okta, Microsoft Entra ID, or Keycloak in production, with a lightweight embedded Demo IdP for non-production testing) with role-based Segregation of Duties and a gated three-stage rollout ladder.
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Diagram 6 — Progressive Rollout Ladder &amp; Role-Based Segregation of Duties</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#0284c7;"></span>Stage 1: Observe Only (shadow)</span>
+              <span class="legend-item"><span class="dot" style="background:#4f46e5;"></span>Stage 2: Controller Sign-Off</span>
+              <span class="legend-item"><span class="dot" style="background:#e11d48;"></span>Hard Promotion Gate</span>
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>Stage 3: Guardrailed Auto-Post</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 365" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Progressive rollout ladder and RBAC matrix">
+              <defs>
+                <marker id="a4-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+                </marker>
+              </defs>
+
+              <!-- TOP BAND: ROLLOUT LADDER -->
+              <rect x="14" y="14" width="1092" height="168" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+              <text x="30" y="36" font-size="11" font-weight="700" fill="#0f172a" letter-spacing="0.04em">PROGRESSIVE ROLLOUT LADDER (CONTROLLED BY CONTROLLER / ADMIN)</text>
+
+              <rect x="30" y="52" width="278" height="112" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6"/>
+              <text x="46" y="74" font-size="11" font-weight="700" fill="#0369a1">STAGE 1 · shadow</text>
+              <text x="46" y="94" font-size="13" font-weight="800" fill="#0c4a6e">Parallel Observation</text>
+              <text x="46" y="114" font-size="10.5" fill="#0f172a">Processes invoices in parallel</text>
+              <text x="46" y="131" font-size="10.5" fill="#0f172a">without affecting live ledgers.</text>
+              <text x="46" y="150" font-size="10.5" font-weight="600" fill="#0369a1">Zero ERP writes · Isolated budget</text>
+
+              <rect x="348" y="52" width="278" height="112" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6"/>
+              <text x="364" y="74" font-size="11" font-weight="700" fill="#4338ca">STAGE 2 · hitl_copilot</text>
+              <text x="364" y="94" font-size="13" font-weight="800" fill="#312e81">Assisted Review (Default)</text>
+              <text x="364" y="114" font-size="10.5" fill="#0f172a">Prepares evidence, citations,</text>
+              <text x="364" y="131" font-size="10.5" fill="#0f172a">and balanced JE previews.</text>
+              <text x="364" y="150" font-size="10.5" font-weight="600" fill="#4338ca">Human sign-off required to post</text>
+
+              <!-- Hard Gate Box -->
+              <rect x="662" y="58" width="144" height="100" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="1.8"/>
+              <text x="734" y="80" text-anchor="middle" font-size="10.5" font-weight="800" fill="#be123c">PROMOTION GATE</text>
+              <text x="734" y="100" text-anchor="middle" font-size="11" font-weight="700" fill="#9f1239">$0.00 Leakage</text>
+              <text x="734" y="118" text-anchor="middle" font-size="10.5" fill="#881337">≥ 95% Agreement</text>
+              <text x="734" y="135" text-anchor="middle" font-size="10.5" fill="#881337">≥ 95% GL Match</text>
+              <text x="734" y="150" text-anchor="middle" font-size="9.5" fill="#be123c">HTTP 409 if unmet</text>
+
+              <rect x="842" y="52" width="246" height="112" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+              <text x="858" y="74" font-size="11" font-weight="700" fill="#047857">STAGE 3 · auto_post</text>
+              <text x="858" y="94" font-size="13" font-weight="800" fill="#064e3b">Guardrailed Auto-Post</text>
+              <text x="858" y="114" font-size="10.5" fill="#0f172a">Auto-posts clean small variances</text>
+              <text x="858" y="131" font-size="10.5" fill="#0f172a">≤ $500 US / 450 EUR EU.</text>
+              <text x="858" y="150" font-size="10.5" font-weight="600" fill="#047857">Fraud &amp; caps ALWAYS escalate</text>
+
+              <line x1="308" y1="108" x2="346" y2="108" stroke="#475569" stroke-width="2" marker-end="url(#a4-slate)"/>
+              <line x1="626" y1="108" x2="660" y2="108" stroke="#475569" stroke-width="2" marker-end="url(#a4-slate)"/>
+              <line x1="806" y1="108" x2="840" y2="108" stroke="#475569" stroke-width="2" marker-end="url(#a4-slate)"/>
+
+              <!-- BOTTOM BAND: SINGLE-JWT AUTH & 4 ROLES -->
+              <rect x="14" y="200" width="1092" height="152" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+              <text x="30" y="222" font-size="11" font-weight="700" fill="#0f172a" letter-spacing="0.04em">SINGLE RS256 OIDC/JWT AUTH PATH (ENTERPRISE SSO IN PROD · DEMO IDP HARD-BLOCKED IN PROD)</text>
+
+              <rect x="30" y="238" width="250" height="98" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
+              <text x="46" y="260" font-size="12.5" font-weight="700" fill="#0f172a">AP Clerk (ap_clerk)</text>
+              <text x="46" y="279" font-size="10.5" fill="#0f172a">✓ Run batches &amp; triage queue</text>
+              <text x="46" y="296" font-size="10.5" fill="#0f172a">✓ Approve minor items ≤ $5,000</text>
+              <text x="46" y="315" font-size="10.5" font-weight="600" fill="#be123c">✕ Cannot self-approve own JEs</text>
+
+              <rect x="300" y="238" width="250" height="98" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+              <text x="316" y="260" font-size="12.5" font-weight="700" fill="#065f46">Controller (controller)</text>
+              <text x="316" y="279" font-size="10.5" fill="#0f172a">✓ Full review &amp; JE posting</text>
+              <text x="316" y="296" font-size="10.5" fill="#0f172a">✓ Promote rollout mode policy</text>
+              <text x="316" y="315" font-size="10.5" font-weight="600" fill="#047857">✓ Identity bound to audit bundle</text>
+
+              <rect x="570" y="238" width="250" height="98" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.4"/>
+              <text x="586" y="260" font-size="12.5" font-weight="700" fill="#0c4a6e">Auditor (auditor)</text>
+              <text x="586" y="279" font-size="10.5" fill="#0f172a">✓ View all queues, JEs &amp; metrics</text>
+              <text x="586" y="296" font-size="10.5" fill="#0f172a">✓ Download SHA-256 bundles</text>
+              <text x="586" y="315" font-size="10.5" font-weight="600" fill="#0369a1">✕ Strictly read-only (403 writes)</text>
+
+              <rect x="840" y="238" width="248" height="98" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.4"/>
+              <text x="856" y="260" font-size="12.5" font-weight="700" fill="#92400e">Admin (admin)</text>
+              <text x="856" y="279" font-size="10.5" fill="#0f172a">✓ Index policies &amp; system config</text>
+              <text x="856" y="296" font-size="10.5" fill="#0f172a">✓ Manage rollout settings</text>
+              <text x="856" y="315" font-size="10.5" font-weight="600" fill="#92400e">✓ Separate from accounting SoD</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 7: AWS CLOUD ARCHITECTURE -->
+      <section id="aws-cloud">
+        <div class="section-header">
+          <span class="section-badge">07 · Cloud Deployment</span>
+          <h2>AWS Cloud Architecture &amp; Environment Profiles</h2>
+        </div>
+        <p class="section-intro">
+          All Amazon Web Services (AWS) infrastructure is managed with Terraform across two roots: <code>infra/terraform/shared/</code> (created once for shared container registries, DNS, GitHub OpenID Connect authentication, and shared API keys) and <code>infra/terraform/env/</code> (complete, isolated environments that tear down cleanly to $0/hr). ClearLedger supports <strong>three environment profiles</strong>: <strong><code>demo</code></strong> for quick live tests and interactive product demos, <strong><code>staging</code></strong> for pre-release verification deployed from GitHub Actions, and <strong><code>production</code></strong> for high-availability operation receiving only immutable commit images already verified and healthy on <code>staging</code>.
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Diagram 7 — AWS VPC, ECS Fargate, Managed Data &amp; Defense-in-Depth Edge</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#0284c7;"></span>Global Edge (Route 53 / CloudFront / ACM)</span>
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>Public Subnets &amp; ECS Fargate</span>
+              <span class="legend-item"><span class="dot" style="background:#4f46e5;"></span>Private Subnets (RDS &amp; Redis)</span>
+              <span class="legend-item"><span class="dot" style="background:#d97706;"></span>AWS Managed Services &amp; Free S3 Endpoint</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 510" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AWS cloud architecture diagram">
+              <defs>
+                <marker id="a5-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+                </marker>
+              </defs>
+
+              <!-- GLOBAL EDGE -->
+              <rect x="14" y="14" width="1092" height="78" rx="12" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.3"/>
+              <text x="28" y="34" font-size="10.5" font-weight="700" fill="#0369a1" letter-spacing="0.05em">GLOBAL EDGE · ROUTE 53 + CLOUDFRONT + ACM TLS 1.2</text>
+
+              <rect x="30" y="44" width="300" height="38" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.3"/>
+              <text x="180" y="67" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0c4a6e">Route 53 · clearledger.appliedaieng.com</text>
+
+              <rect x="380" y="44" width="376" height="38" rx="8" fill="#0284c7"/>
+              <text x="568" y="67" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">CloudFront (Web, API, Grafana) + ACM TLS</text>
+
+              <rect x="806" y="44" width="284" height="38" rx="8" fill="#fff1f2" stroke="#e11d48" stroke-width="1.4"/>
+              <text x="948" y="67" text-anchor="middle" font-size="10.5" font-weight="700" fill="#be123c">Injects Secret X-Origin-Verify Header</text>
+
+              <line x1="330" y1="63" x2="378" y2="63" stroke="#334155" stroke-width="1.8" marker-end="url(#a5-slate)"/>
+              <line x1="756" y1="63" x2="804" y2="63" stroke="#334155" stroke-width="1.8" marker-end="url(#a5-slate)"/>
+
+              <!-- AWS VPC BOX -->
+              <rect x="14" y="110" width="788" height="386" rx="14" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+              <text x="30" y="132" font-size="11.5" font-weight="800" fill="#0f172a" letter-spacing="0.04em">AWS VPC (10.42.0.0/16 · 2 AVAILABILITY ZONES)</text>
+
+              <!-- Public Subnets -->
+              <rect x="30" y="146" width="756" height="76" rx="10" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.3"/>
+              <text x="44" y="165" font-size="10.5" font-weight="700" fill="#047857">PUBLIC SUBNETS (AZ-a &amp; AZ-b)</text>
+
+              <rect x="46" y="174" width="424" height="38" rx="8" fill="#ffffff" stroke="#059669" stroke-width="1.4"/>
+              <text x="258" y="197" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">ALB (CloudFront Prefix List + 403 default)</text>
+
+              <rect x="490" y="174" width="280" height="38" rx="8" fill="#ffffff" stroke="#059669" stroke-width="1.2" stroke-dasharray="4 3"/>
+              <text x="630" y="197" text-anchor="middle" font-size="11" font-weight="600" fill="#047857">2 NAT Gateways (production only)</text>
+
+              <!-- ECS Fargate Band -->
+              <rect x="30" y="236" width="756" height="126" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>
+              <text x="44" y="256" font-size="11" font-weight="700" fill="#065f46">AMAZON ECS FARGATE CLUSTER · CLOUD MAP (*.&lt;env&gt;.clearledger.internal)</text>
+              <text x="44" y="273" font-size="10" fill="#1e293b">Public subnets + Fargate Spot in demo · Private subnets behind NAT + 2x api/gateway/web in production</text>
+
+              <rect x="46"  y="288" width="110" height="58" rx="8" fill="#059669"/>
+              <text x="101" y="313" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">web</text>
+              <text font-weight="500" x="101" y="331" text-anchor="middle" font-size="9.5" fill="#ffffff">Next.js UI</text>
+
+              <rect x="168" y="288" width="110" height="58" rx="8" fill="#059669"/>
+              <text x="223" y="313" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">api</text>
+              <text font-weight="500" x="223" y="331" text-anchor="middle" font-size="9.5" fill="#ffffff">FastAPI + Auth</text>
+
+              <rect x="290" y="288" width="110" height="58" rx="8" fill="#059669"/>
+              <text x="345" y="313" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">worker</text>
+              <text font-weight="500" x="345" y="331" text-anchor="middle" font-size="9.5" fill="#ffffff">LangGraph</text>
+
+              <rect x="412" y="288" width="110" height="58" rx="8" fill="#d97706"/>
+              <text x="467" y="313" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">erp-mcp</text>
+              <text font-weight="500" x="467" y="331" text-anchor="middle" font-size="9.5" fill="#ffffff">13 MCP Tools</text>
+
+              <rect x="534" y="288" width="110" height="58" rx="8" fill="#e11d48"/>
+              <text x="589" y="313" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">gateway</text>
+              <text font-weight="500" x="589" y="331" text-anchor="middle" font-size="9.5" fill="#ffffff">AI + Bedrock</text>
+
+              <rect x="656" y="288" width="114" height="58" rx="8" fill="#334155"/>
+              <text x="713" y="313" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">observability</text>
+              <text font-weight="500" x="713" y="331" text-anchor="middle" font-size="9.5" fill="#ffffff">OTel + Grafana</text>
+
+              <!-- Private Data Subnets -->
+              <rect x="30" y="376" width="756" height="106" rx="10" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.3"/>
+              <text x="44" y="396" font-size="10.5" font-weight="700" fill="#3730a3">PRIVATE DATA SUBNETS (ZERO PUBLIC ACCESS · STRICT DATA SECURITY GROUP)</text>
+
+              <rect x="46" y="408" width="352" height="58" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+              <text x="222" y="431" text-anchor="middle" font-size="12" font-weight="700" fill="#3730a3">RDS PostgreSQL (TLS + Encrypted)</text>
+              <text x="222" y="450" text-anchor="middle" font-size="10" fill="#1e293b">Single-AZ micro (demo) · Multi-AZ + 7d backups (prod)</text>
+
+              <rect x="418" y="408" width="352" height="58" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+              <text x="594" y="431" text-anchor="middle" font-size="12" font-weight="700" fill="#3730a3">ElastiCache Redis (TLS + Encrypted)</text>
+              <text x="594" y="450" text-anchor="middle" font-size="10" fill="#1e293b">1-node micro (demo) · 2-node Multi-AZ failover (prod)</text>
+
+              <!-- RIGHT COLUMN: MANAGED AWS SERVICES -->
+              <rect x="822" y="110" width="284" height="386" rx="14" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.4"/>
+              <text x="838" y="132" font-size="11" font-weight="800" fill="#92400e" letter-spacing="0.04em">AWS MANAGED &amp; SHARED</text>
+
+              <rect x="838" y="148" width="252" height="62" rx="9" fill="#ffffff" stroke="#d97706" stroke-width="1.4"/>
+              <text x="964" y="170" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">S3 Artifacts Bucket</text>
+              <text x="964" y="187" text-anchor="middle" font-size="10" fill="#1e293b">Free S3 VPC Gateway Endpoint</text>
+              <text x="964" y="202" text-anchor="middle" font-size="9.5" fill="#b45309">7-yr Governance Lock (prod)</text>
+
+              <rect x="838" y="222" width="252" height="58" rx="9" fill="#ffffff" stroke="#d97706" stroke-width="1.4"/>
+              <text x="964" y="245" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">4 SQS Queues + CW Alarms</text>
+              <text x="964" y="263" text-anchor="middle" font-size="10" fill="#1e293b">exceptions + shadow + 2 DLQs</text>
+
+              <rect x="838" y="292" width="252" height="58" rx="9" fill="#ffffff" stroke="#d97706" stroke-width="1.4"/>
+              <text x="964" y="315" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">Secrets Manager &amp; IAM</text>
+              <text x="964" y="333" text-anchor="middle" font-size="10" fill="#1e293b">Random env secrets + GitHub OIDC</text>
+
+              <rect x="838" y="362" width="252" height="54" rx="9" fill="#ffffff" stroke="#d97706" stroke-width="1.4"/>
+              <text x="964" y="384" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">6 Immutable ECR Repos</text>
+              <text x="964" y="401" text-anchor="middle" font-size="10" fill="#1e293b">Scan-on-push · Keep last 20 SHAs</text>
+
+              <rect x="838" y="428" width="252" height="52" rx="9" fill="#0f172a"/>
+              <text x="964" y="450" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">Amazon Bedrock</text>
+              <text font-weight="500" x="964" y="467" text-anchor="middle" font-size="9.5" fill="#ffffff">Claude failover (gateway role only)</text>
+
+              <!-- Edge to ALB & VPC to Managed Arrows -->
+              <path d="M 568 82 L 568 98 L 258 98 L 258 172" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#a5-slate)"/>
+              <line x1="258" y1="212" x2="258" y2="234" stroke="#334155" stroke-width="1.8" marker-end="url(#a5-slate)"/>
+              <line x1="222" y1="362" x2="222" y2="406" stroke="#334155" stroke-width="1.8" marker-end="url(#a5-slate)"/>
+              <line x1="594" y1="362" x2="594" y2="406" stroke="#334155" stroke-width="1.8" marker-end="url(#a5-slate)"/>
+              <line x1="786" y1="179" x2="836" y2="179" stroke="#d97706" stroke-width="1.8" marker-end="url(#a5-slate)"/>
+              <line x1="786" y1="251" x2="836" y2="251" stroke="#d97706" stroke-width="1.8" marker-end="url(#a5-slate)"/>
+              <line x1="786" y1="321" x2="836" y2="321" stroke="#d97706" stroke-width="1.8" marker-end="url(#a5-slate)"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>AWS / CI Component</th>
+                <th>Scope</th>
+                <th>What It Does in ClearLedger</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Amazon Virtual Private Cloud (VPC), Subnets &amp; Network Address Translation (NAT) Gateways</strong></td>
+                <td>Per environment</td>
+                <td>Isolates each environment's private network across two Availability Zones (AZs). <code>demo</code> and <code>staging</code> place services in public subnets to avoid NAT costs; <code>production</code> places all services and databases in private subnets behind two NAT Gateways so containers can reach external APIs without being publicly reachable.</td>
+              </tr>
+              <tr>
+                <td><strong>Amazon Elastic Container Service (ECS) on AWS Fargate</strong></td>
+                <td>Per environment</td>
+                <td>Runs all six ClearLedger Docker containers (<code>web</code>, <code>api</code>, <code>worker</code>, <code>erp-mcp</code>, <code>gateway</code>, <code>observability</code>) serverless without managing Amazon Elastic Compute Cloud (EC2) virtual machines. Uses discounted <strong>Fargate Spot</strong> in <code>demo</code> and multi-replica regular Fargate in <code>production</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>AWS Cloud Map</strong></td>
+                <td>Per environment</td>
+                <td>Provides private internal Domain Name System (DNS) names (<code>*.&lt;env&gt;.clearledger.internal</code>) so services discover each other inside the VPC without hardcoded IP addresses.</td>
+              </tr>
+              <tr>
+                <td><strong>Amazon Relational Database Service (RDS) for PostgreSQL</strong></td>
+                <td>Per environment</td>
+                <td>Managed PostgreSQL database hosting ClearLedger tables, <code>pgvector</code> embeddings, workflow checkpoints, and non-prod customer ERP stand-ins. Enforces Transport Layer Security (TLS) and encryption at rest, with Multi-AZ standby and 7-day automated backups in <code>production</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Amazon ElastiCache for Redis</strong></td>
+                <td>Per environment</td>
+                <td>Managed in-memory store backing <code>gateway</code> rate limits, micro-dollar daily spend caps, and the Anthropic-to-Bedrock failover circuit breaker, with encryption in transit and Multi-AZ failover in <code>production</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Amazon Simple Storage Service (S3) &amp; S3 VPC Gateway Endpoint</strong></td>
+                <td>Shared + Per environment</td>
+                <td>Shared bucket stores Terraform state with native S3 lockfiles. Per-environment private buckets store invoice PDFs, remittance emails, policies, and immutable JSON audit bundles (with 7-year Governance Object Lock in <code>production</code>). A free S3 VPC Gateway Endpoint keeps S3 traffic off NAT Gateways.</td>
+              </tr>
+              <tr>
+                <td><strong>Amazon Simple Queue Service (SQS) &amp; Dead-Letter Queues (DLQs)</strong></td>
+                <td>Per environment</td>
+                <td>Decouples exception processing (<code>reconciliation-exceptions</code>) to absorb month-end spikes and isolates parallel rollout mirroring (<code>shadow-fanout</code>). Each queue has a DLQ with an automated CloudWatch alarm if any poison message fails processing.</td>
+              </tr>
+              <tr>
+                <td><strong>Amazon Route 53, Amazon CloudFront, AWS Certificate Manager (ACM) &amp; Application Load Balancer (ALB)</strong></td>
+                <td>Shared + Per environment</td>
+                <td>Route 53 manages DNS (<code>clearledger.appliedaieng.com</code>); ACM issues free HTTPS certificates; CloudFront (a global Content Delivery Network) terminates HTTPS and injects a secret <code>X-Origin-Verify</code> header; the ALB rejects direct internet traffic with HTTP 403 and routes verified requests to <code>web</code>, <code>api</code>, or <code>/grafana/</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Amazon Elastic Container Registry (ECR)</strong></td>
+                <td>Shared</td>
+                <td>Private Docker image registry holding immutable git-commit-tagged images for all six services, with vulnerability scanning on push and lifecycle rules keeping the last 20 tagged builds per repository.</td>
+              </tr>
+              <tr>
+                <td><strong>AWS Secrets Manager</strong></td>
+                <td>Shared + Per environment</td>
+                <td>Stores shared external API keys (readable only by <code>gateway</code>) plus per-environment auto-generated database passwords, internal service tokens, <code>X-Origin-Verify</code> secret, and Grafana admin credentials.</td>
+              </tr>
+              <tr>
+                <td><strong>AWS Identity and Access Management (IAM) &amp; GitHub OpenID Connect (OIDC)</strong></td>
+                <td>Shared + Per environment</td>
+                <td>GitHub OIDC lets GitHub Actions exchange a short-lived cryptographic token for temporary AWS credentials — so zero static AWS access keys are stored in GitHub. Separate IAM roles enforce least privilege: <code>clearledger-github-push</code> (image pushes from <code>main</code>), scoped <code>clearledger-github-deploy</code> (deployments), and per-service ECS task roles.</td>
+              </tr>
+              <tr>
+                <td><strong>Amazon Bedrock</strong></td>
+                <td>On-demand (<code>gateway</code>)</td>
+                <td>AWS-native managed foundation model service providing automatic Claude failover when Anthropic Direct is rate-limited or degraded, accessible strictly from the <code>gateway</code> task IAM role.</td>
+              </tr>
+              <tr>
+                <td><strong>Amazon CloudWatch Logs &amp; Alarms</strong></td>
+                <td>Per environment</td>
+                <td>Retains container logs (3 days in <code>demo</code>, 7 days in <code>staging</code>, 30 days in <code>production</code>) and triggers alerts when any SQS Dead-Letter Queue becomes non-empty.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Profile</th>
+                <th>Purpose &amp; Promotion Path</th>
+                <th>Compute &amp; Network</th>
+                <th>Database &amp; Redis</th>
+                <th>Auth &amp; Storage Controls</th>
+                <th>Est. Running Cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>demo</code></td>
+                <td>Quick live tests &amp; interactive product demos</td>
+                <td>Public subnets · Fargate Spot (1x each) · Redirects from <code>clearledger.</code> &amp; <code>demo.</code></td>
+                <td>Single-AZ <code>db.t4g.micro</code> (1d backup) · 1-node Redis</td>
+                <td><code>demo_idp</code> (shared admin PW toggle = <code>true</code>) · 3d logs</td>
+                <td><strong>~$0.13–$0.15 / hr</strong> ($0 destroyed)</td>
+              </tr>
+              <tr>
+                <td><code>staging</code></td>
+                <td>Deployed from GitHub Actions to verify a release commit before production</td>
+                <td>Public subnets · Regular Fargate (1x each)</td>
+                <td>Single-AZ <code>db.t4g.micro</code> (1d backup) · 1-node Redis</td>
+                <td><code>demo_idp</code> (admin PW in Secrets Manager) · 7d logs</td>
+                <td><strong>~$0.22–$0.25 / hr</strong> ($0 destroyed)</td>
+              </tr>
+              <tr>
+                <td><code>production</code></td>
+                <td>High-availability live profile; promoted from GitHub Actions only after the exact commit is verified healthy on <code>staging</code></td>
+                <td>Private subnets + 2 NAT GWs · 2x <code>api</code>/<code>gateway</code>/<code>web</code></td>
+                <td><strong>Multi-AZ</strong> <code>db.t4g.small</code> (<strong>7d backups</strong>) · 2-node Redis failover</td>
+                <td><strong>Enterprise OIDC only</strong> · S3 7-yr Governance Lock · 30d logs</td>
+                <td><strong>~$0.42–$0.46 / hr</strong> ($0 destroyed)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Lightbox Modal for Enlarged Vector Diagrams -->
+  <div id="diagram-lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-panel">
+      <div class="lightbox-bar">
+        <div id="lightbox-title" class="lightbox-title">Diagram</div>
+        <div class="lightbox-controls">
+          <button type="button" class="lb-btn" id="lb-zoom-out" title="Zoom out">−</button>
+          <button type="button" class="lb-btn" id="lb-zoom-reset" title="Reset zoom">100%</button>
+          <button type="button" class="lb-btn" id="lb-zoom-in" title="Zoom in">+</button>
+          <button type="button" class="lb-btn lb-close" id="lb-close">Close (Esc)</button>
+        </div>
+      </div>
+      <div class="lightbox-body">
+        <div id="lightbox-stage" class="lightbox-stage"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const lightbox = document.getElementById("diagram-lightbox");
+      const stage = document.getElementById("lightbox-stage");
+      const titleEl = document.getElementById("lightbox-title");
+      const resetBtn = document.getElementById("lb-zoom-reset");
+      let zoomPct = 100;
+
+      function applyZoom() {
+        stage.style.width = zoomPct + "%";
+        resetBtn.textContent = zoomPct + "%";
+      }
+
+      function openLightbox(card) {
+        const svg = card.querySelector(".diagram-wrap svg");
+        const heading = card.querySelector(".diagram-title");
+        if (!svg) return;
+        stage.innerHTML = "";
+        const clone = svg.cloneNode(true);
+        clone.removeAttribute("style");
+        stage.appendChild(clone);
+        titleEl.textContent = heading ? heading.textContent : "Architecture Diagram";
+        zoomPct = 100;
+        applyZoom();
+        lightbox.classList.add("open");
+        document.body.style.overflow = "hidden";
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove("open");
+        document.body.style.overflow = "";
+      }
+
+      document.querySelectorAll(".diagram-card").forEach(function (card) {
+        const header = card.querySelector(".diagram-header");
+        const wrap = card.querySelector(".diagram-wrap");
+        if (header) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "enlarge-btn";
+          btn.textContent = "Enlarge";
+          btn.addEventListener("click", function () { openLightbox(card); });
+          header.appendChild(btn);
+        }
+        if (wrap) {
+          wrap.title = "Click to enlarge diagram";
+          wrap.addEventListener("click", function () { openLightbox(card); });
+        }
+      });
+
+      document.getElementById("lb-zoom-in").addEventListener("click", function () {
+        zoomPct = Math.min(220, zoomPct + 25);
+        applyZoom();
+      });
+      document.getElementById("lb-zoom-out").addEventListener("click", function () {
+        zoomPct = Math.max(75, zoomPct - 25);
+        applyZoom();
+      });
+      resetBtn.addEventListener("click", function () {
+        zoomPct = 100;
+        applyZoom();
+      });
+      document.getElementById("lb-close").addEventListener("click", closeLightbox);
+      lightbox.addEventListener("click", function (e) {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && lightbox.classList.contains("open")) closeLightbox();
+      });
+    })();
+  </script>
+</body>
+</html>
