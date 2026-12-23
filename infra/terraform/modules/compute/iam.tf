@@ -1,5 +1,6 @@
 locals {
-  services = toset(["api", "erp-mcp", "gateway", "worker", "web", "observability"])
+  services              = toset(["api", "erp-mcp", "gateway", "worker", "web", "observability"])
+  services_with_secrets = toset(["api", "erp-mcp", "gateway", "worker", "observability"])
 
   # Exact Secrets Manager ARNs each service's execution role is allowed to read
   execution_secret_arns = {
@@ -20,7 +21,6 @@ locals {
       var.db_secret_arn,
       var.internal_keys_secret_arn,
     ]
-    web           = []
     observability = [var.grafana_secret_arn]
   }
 }
@@ -50,21 +50,21 @@ resource "aws_iam_role_policy_attachment" "execution_base" {
 }
 
 data "aws_iam_policy_document" "execution_secrets" {
-  for_each = { for k, v in local.execution_secret_arns : k => v if length(v) > 0 }
+  for_each = local.services_with_secrets
 
   statement {
     sid       = "ReadAssignedSecrets"
     effect    = "Allow"
     actions   = ["secretsmanager:GetSecretValue"]
-    resources = each.value
+    resources = local.execution_secret_arns[each.key]
   }
 }
 
 resource "aws_iam_role_policy" "execution_secrets" {
-  for_each = data.aws_iam_policy_document.execution_secrets
+  for_each = local.services_with_secrets
   name     = "read-secrets"
   role     = aws_iam_role.execution[each.key].id
-  policy   = each.value.json
+  policy   = data.aws_iam_policy_document.execution_secrets[each.key].json
 }
 
 resource "aws_iam_role" "task" {

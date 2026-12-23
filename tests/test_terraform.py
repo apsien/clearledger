@@ -105,9 +105,16 @@ def test_observability_ecs_config_rewriter_maps_to_localhost(tmp_path: Path) -> 
     mod.main()
 
     otel_out = (mod.DST / "otel-collector.yaml").read_text(encoding="utf-8")
-    assert "127.0.0.1:4317" in otel_out
+    assert "127.0.0.1:4327" in otel_out
+    assert "0.0.0.0:4317" in otel_out
+    assert "0.0.0.0:4318" in otel_out
     assert "http://127.0.0.1:3100/otlp" in otel_out
     assert "tempo:4317" not in otel_out
+
+    tempo_out = (mod.DST / "tempo-config.yaml").read_text(encoding="utf-8")
+    assert "127.0.0.1:4327" in tempo_out
+    assert "127.0.0.1:4328" in tempo_out
+    assert "0.0.0.0:4317" not in tempo_out
 
     prom_out = (mod.DST / "prometheus.yml").read_text(encoding="utf-8")
     assert "127.0.0.1:9093" in prom_out
