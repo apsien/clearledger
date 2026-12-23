@@ -840,7 +840,8 @@ def main() -> None:
     store: ArtifactStore | None = None
     if not args.skip_s3:
         aws_settings = AwsSettings()
-        ensure_aws_resources(aws_settings)
+        if aws_settings.aws_endpoint_url:
+            ensure_aws_resources(aws_settings)
         store = ArtifactStore(aws_settings)
 
     summary = seed_database(
