@@ -19,7 +19,8 @@ locals {
     ? aws_iam_openid_connect_provider.github_new[0].arn
     : data.aws_iam_openid_connect_provider.github_existing[0].arn
   )
-  tfstate_bucket_arn = "arn:aws:s3:::clearledger-tfstate-${data.aws_caller_identity.current.account_id}"
+  github_repo_subjects = distinct(compact([var.github_repo, var.github_repo_oidc_immutable]))
+  tfstate_bucket_arn   = "arn:aws:s3:::clearledger-tfstate-${data.aws_caller_identity.current.account_id}"
 }
 
 # 1. Push-only role for CI on main (builds and pushes images to ClearLedger ECR repos only)
@@ -42,7 +43,7 @@ data "aws_iam_policy_document" "github_push_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:ref:refs/heads/main"]
+      values   = [for repo in local.github_repo_subjects : "repo:${repo}:ref:refs/heads/main"]
     }
   }
 }
@@ -104,11 +105,13 @@ data "aws_iam_policy_document" "github_deploy_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values = [
-        "repo:${var.github_repo}:environment:staging",
-        "repo:${var.github_repo}:environment:production",
-        "repo:${var.github_repo}:environment:demo",
-      ]
+      values = flatten([
+        for repo in local.github_repo_subjects : [
+          "repo:${repo}:environment:staging",
+          "repo:${repo}:environment:production",
+          "repo:${repo}:environment:demo",
+        ]
+      ])
     }
   }
 }
