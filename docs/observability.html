@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClearLedger — Observability, Monitoring &amp; Alerting</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --indigo-border: #c7d2fe;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --rose-border: #fecdd3;
+      --sky: #0284c7;
+      --sky-soft: #f0f9ff;
+      --sky-border: #bae6fd;
+      --slate-dark: #0f172a;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-shell {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--slate-dark);
+      color: #e2e8f0;
+      padding: 28px 20px;
+      border-right: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: #6ee7b7;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 18px; font-weight: 700; color: #ffffff; }
+    .brand-title span { color: #34d399; }
+    .brand-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+    .nav-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #64748b;
+      margin: 0 0 8px 10px;
+    }
+    .nav-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-list a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+    .nav-list a:hover { background: #1e293b; color: #ffffff; }
+    .nav-num { font-size: 11px; font-weight: 700; color: #34d399; width: 18px; flex-shrink: 0; }
+    .sidebar-meta {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid #1e293b;
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+    .sidebar-meta strong { color: #e2e8f0; }
+
+    /* Main */
+    .main { max-width: 1200px; width: 100%; margin: 0 auto; padding: 40px 44px 80px; }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #065f46 100%);
+      color: #f8fafc;
+      border-radius: 18px;
+      padding: 36px 40px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 36px;
+    }
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .hero h1 { margin: 0 0 12px; font-size: 30px; font-weight: 800; letter-spacing: -0.025em; }
+    .hero p { margin: 0; font-size: 15px; color: #e2e8f0; max-width: 880px; }
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+    .hero-stat {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .hero-stat .val { font-size: 20px; font-weight: 800; color: #34d399; line-height: 1.1; }
+    .hero-stat .lbl { font-size: 12px; color: #e2e8f0; margin-top: 4px; }
+
+    section { margin-bottom: 44px; scroll-margin-top: 24px; }
+    .section-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+    .section-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+    h2 { margin: 0; font-size: 22px; font-weight: 750; letter-spacing: -0.02em; }
+    h3 { margin: 20px 0 10px; font-size: 16px; font-weight: 700; }
+    .section-intro { margin: 0 0 20px; color: var(--text-muted); font-size: 14.5px; max-width: 920px; }
+
+    .diagram-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px 16px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+    .diagram-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .diagram-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.5px; color: var(--text-muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .diagram-wrap {
+      width: 100%;
+      overflow-x: auto;
+      cursor: zoom-in;
+      border-radius: 10px;
+      transition: box-shadow 0.15s ease;
+    }
+    .diagram-wrap:hover { box-shadow: 0 0 0 2px var(--emerald-border); }
+    .diagram-wrap svg { display: block; width: 100%; height: auto; min-width: 820px; }
+    .diagram-caption {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--text-subtle);
+      background: var(--surface-alt);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    .enlarge-btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      border-radius: 7px;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+    .enlarge-btn:hover { background: var(--emerald); color: #ffffff; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card h3 { margin: 0 0 8px; font-size: 15px; }
+    .card p { margin: 0; font-size: 13.5px; color: var(--text-muted); }
+    .card ul { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-muted); }
+    .card li { margin-bottom: 5px; }
+
+    .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-bottom: 10px; }
+    .pill-emerald { background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-border); }
+    .pill-indigo  { background: var(--indigo-soft); color: var(--indigo); border: 1px solid var(--indigo-border); }
+    .pill-sky     { background: var(--sky-soft); color: var(--sky); border: 1px solid var(--sky-border); }
+    .pill-amber   { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+    .pill-rose    { background: var(--rose-soft); color: var(--rose); border: 1px solid var(--rose-border); }
+
+    .sev-crit {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--rose-soft);
+      color: var(--rose);
+      border: 1px solid var(--rose-border);
+    }
+    .sev-warn {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+    }
+
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead { background: var(--surface-alt); }
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1.5px 5px;
+      border-radius: 5px;
+    }
+    pre {
+      margin: 10px 0 0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    .callout {
+      border-left: 4px solid var(--emerald);
+      background: var(--emerald-soft);
+      border-radius: 0 10px 10px 0;
+      padding: 14px 18px;
+      font-size: 13.5px;
+      color: #064e3b;
+      margin: 16px 0;
+    }
+    .callout-indigo {
+      border-left: 4px solid var(--indigo);
+      background: var(--indigo-soft);
+      border-radius: 0 10px 10px 0;
+      padding: 14px 18px;
+      font-size: 13.5px;
+      color: #312e81;
+      margin: 16px 0;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-panel {
+      background: #ffffff;
+      border-radius: 16px;
+      width: 95vw;
+      max-width: 1500px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+    .lightbox-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    .lightbox-title { font-size: 14px; font-weight: 700; }
+    .lightbox-controls { display: flex; gap: 6px; }
+    .lb-btn {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .lb-btn:hover { background: var(--surface-alt); }
+    .lb-close { background: var(--slate-dark); color: #ffffff; border-color: var(--slate-dark); }
+    .lb-close:hover { background: #1e293b; }
+    .lightbox-body { overflow: auto; padding: 24px; background: #ffffff; flex: 1; }
+    .lightbox-stage { margin: 0 auto; transition: width 0.15s ease; }
+    .lightbox-stage svg { display: block; width: 100%; height: auto; }
+
+    @media (max-width: 960px) {
+      .page-shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; }
+      .main { padding: 24px 20px 60px; }
+      .hero-stats, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">CL</div>
+        <div>
+          <div class="brand-title">Clear<span>Ledger</span></div>
+          <div class="brand-sub">Observability &amp; Alerting</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-label">Contents</div>
+        <ul class="nav-list">
+          <li><a href="#pillars"><span class="nav-num">01</span> Three Pillars &amp; Tools</a></li>
+          <li><a href="#pipeline"><span class="nav-num">02</span> Telemetry Pipeline</a></li>
+          <li><a href="#correlation"><span class="nav-num">03</span> Trace &amp; Log Correlation</a></li>
+          <li><a href="#dashboards-alerts"><span class="nav-num">04</span> Dashboards &amp; Alerts</a></li>
+          <li><a href="#deployment"><span class="nav-num">05</span> Local vs. AWS ECS</a></li>
+          <li><a href="#quickstart"><span class="nav-num">06</span> Quick-Start &amp; Queries</a></li>
+        </ul>
+      </div>
+
+      <div class="sidebar-meta">
+        <strong>Click any diagram</strong> to open an enlarged, zoomable view.<br /><br />
+        Config lives under <code>infra/observability/</code> and Python SDK wiring lives in <code>clearledger_core/telemetry.py</code>.
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- HERO -->
+      <header class="hero">
+        <div class="hero-eyebrow">Visual Observability Guide</div>
+        <h1>Observability, Monitoring &amp; Alerting</h1>
+        <p>
+          ClearLedger pairs <strong>operational observability</strong> (OpenTelemetry, Prometheus, Alertmanager, Grafana Tempo, Grafana Loki, and Grafana) with <strong>compliance evidence</strong> (immutable Sarbanes–Oxley (SOX) audit bundles in PostgreSQL and Amazon S3). Together they let engineers track latency, Large Language Model (LLM) failover, dollar spend, queue backlogs, and financial-control alerts in real time—without locking application code to any single monitoring vendor.
+        </p>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <div class="val">3 Signals</div>
+            <div class="lbl">Metrics, traces &amp; JSON logs over OpenTelemetry Protocol (OTLP)</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">6 Tools</div>
+            <div class="lbl">OTel Collector, Prometheus, Alertmanager, Tempo, Loki, Grafana</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">3 Dashboards</div>
+            <div class="lbl">Pre-provisioned in Grafana with zero manual setup</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">5 Alert Rules</div>
+            <div class="lbl">Dollar leakage, DLQ depth, Bedrock failover, errors &amp; p95 SLO</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- SECTION 1: THREE PILLARS & TOOLS -->
+      <section id="pillars">
+        <div class="section-header">
+          <span class="section-badge">01 · Fundamentals</span>
+          <h2>The Three Pillars &amp; Every Tool Explained</h2>
+        </div>
+        <p class="section-intro">
+          When an invoice exception stalls, a model provider fails over, or a reconciliation batch runs slowly, you need three complementary views of the system. ClearLedger captures all three automatically from its four Python backend services (<code>api</code>, <code>worker</code>, <code>gateway</code>, and <code>erp-mcp</code>).
+        </p>
+
+        <div class="grid-3">
+          <div class="card">
+            <span class="pill pill-emerald">Pillar 1 · Metrics</span>
+            <h3>Numbers Over Time</h3>
+            <p>
+              Counters, gauges, and latency histograms (for example: invoices reconciled, USD spend, queue depth, and 95th-percentile latency). Stored in <strong>Prometheus</strong> and used to power KPI charts and automated alerts via <strong>Alertmanager</strong>.
+            </p>
+          </div>
+          <div class="card">
+            <span class="pill pill-indigo">Pillar 2 · Distributed Traces</span>
+            <h3>End-to-End Request Timelines</h3>
+            <p>
+              A linked chain of timed steps (called <em>spans</em>) showing how a single HTTP request or invoice exception flows across <code>api</code>, <code>worker</code>, <code>erp-mcp</code>, and <code>gateway</code>. Stored in <strong>Grafana Tempo</strong> so bottlenecks stand out immediately.
+            </p>
+          </div>
+          <div class="card">
+            <span class="pill pill-sky">Pillar 3 · Structured Logs</span>
+            <h3>Searchable Event Details</h3>
+            <p>
+              Single-line JSON log records emitted by every service, automatically stamped with the active <code>trace_id</code> and <code>span_id</code>. Indexed in <strong>Grafana Loki</strong> so you can jump directly from a log error to the exact trace waterfall.
+            </p>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th>What It Is</th>
+                <th>How ClearLedger Uses It</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>OpenTelemetry (OTel) Python SDK</strong></td>
+                <td>Open-standard instrumentation libraries embedded inside application code so services emit vendor-neutral traces, metrics, and logs.</td>
+                <td>Shared helper <code>clearledger_core/telemetry.py</code> auto-instruments FastAPI routes (skipping <code>/healthz</code> noise) and outgoing HTTPX calls, emits 10 custom financial/gateway metrics, and bridges Python logs into OTLP. When <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> is unset (unit tests &amp; CI), network export stays disabled with zero overhead.</td>
+              </tr>
+              <tr>
+                <td><strong>OpenTelemetry Collector (OTel Collector)</strong></td>
+                <td>A lightweight central router that receives telemetry over OTLP, buffers it in batches, protects memory, and forwards each signal to its specialized store.</td>
+                <td>Receives all traces, metrics, and logs from the four backend services on ports <code>4317</code> (gRPC) and <code>4318</code> (HTTP), applies <code>memory_limiter</code> (256 MiB) and <code>batch</code> (2s / 512 items), and fans out to Tempo (traces), Prometheus (scraped on <code>8889</code>), and Loki (logs).</td>
+              </tr>
+              <tr>
+                <td><strong>Prometheus</strong></td>
+                <td>Time-series database and alerting rule engine designed for numeric metrics and Service Level Objective (SLO) queries.</td>
+                <td>Scrapes the OTel Collector every <code>10s</code> and evaluates ClearLedger's 5 financial-control alert rules (<code>infra/observability/alerts.yml</code>) every <code>15s</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Alertmanager</strong></td>
+                <td>Alert deduplication, grouping, and notification router that sits downstream of Prometheus.</td>
+                <td>Receives firing alerts from Prometheus and groups them by <code>alertname</code>, <code>severity</code>, and <code>domain</code> (<code>group_wait: 15s</code>, <code>repeat_interval: 1h</code>) so responders get clean, grouped incidents instead of alert floods.</td>
+              </tr>
+              <tr>
+                <td><strong>Grafana Tempo</strong></td>
+                <td>High-scale distributed trace backend that stores span waterfalls and builds service dependency graphs.</td>
+                <td>Stores OTLP traces from the Collector (24-hour local compaction retention) and exposes Search + Node Graph inside Grafana, linked straight to Loki logs for the same <code>trace_id</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Grafana Loki</strong></td>
+                <td>Log aggregation system that indexes lightweight labels (like service name and environment) rather than every word in every log line.</td>
+                <td>Ingests OTLP logs from the Collector, indexes <code>service.name</code> and <code>deployment.environment.name</code>, and extracts <code>trace_id</code> via derived fields so every log line has a one-click link to its Tempo trace.</td>
+              </tr>
+              <tr>
+                <td><strong>Grafana</strong></td>
+                <td>Unified visualization and exploration portal connecting Prometheus, Tempo, and Loki in a single browser interface.</td>
+                <td>Auto-provisions all three datasources and three ClearLedger dashboards on boot—accessible at <code>http://localhost:20301</code> locally or <code>/grafana/</code> behind CloudFront &amp; Application Load Balancer (ALB) on AWS.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout-indigo">
+          <strong>Operational Telemetry vs. Compliance Audit Evidence:</strong> Operational observability (Grafana/Prometheus/Tempo/Loki) tracks system health, latency, failover, and cost, with short retention windows. Immutable <strong>SOX audit bundles</strong> (SHA-256 hashed JSON evidence proving who approved each journal entry and which policy version applied) live separately in PostgreSQL and Amazon S3 Object Lock so financial audits never depend on short-lived monitoring data. Optional <strong>LangSmith</strong> tracing can also be enabled via environment variables for offline LLM evaluation comparisons.
+        </div>
+      </section>
+
+      <!-- SECTION 2: TELEMETRY PIPELINE -->
+      <section id="pipeline">
+        <div class="section-header">
+          <span class="section-badge">02 · Architecture</span>
+          <h2>End-to-End Telemetry Pipeline</h2>
+        </div>
+        <p class="section-intro">
+          Application services speak only one protocol—<strong>OTLP/HTTP</strong>—to the OpenTelemetry Collector. Because services never import Prometheus, Loki, or Tempo client libraries directly, ClearLedger can export to local containers, an AWS Elastic Container Service (ECS) sidecar task, or a managed observability vendor simply by changing Collector configuration.
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Diagram 1 — Telemetry Flow: From Instrumented Services to Grafana &amp; Alertmanager</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#1e293b;"></span>Backend Services</span>
+              <span class="legend-item"><span class="dot" style="background:#4f46e5;"></span>OTel Collector</span>
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>Metrics &amp; Alerts</span>
+              <span class="legend-item"><span class="dot" style="background:#0284c7;"></span>Traces &amp; Logs</span>
+              <span class="legend-item"><span class="dot" style="background:#d97706;"></span>Grafana UI</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 490" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ClearLedger OpenTelemetry pipeline diagram">
+              <defs>
+                <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+                </marker>
+                <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+                </marker>
+                <marker id="arr-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5" />
+                </marker>
+                <marker id="arr-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7" />
+                </marker>
+                <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48" />
+                </marker>
+              </defs>
+
+              <rect x="0" y="0" width="1120" height="490" rx="14" fill="#f8fafc" />
+
+              <!-- Column 1: Instrumented Python Services -->
+              <rect x="20" y="20" width="245" height="450" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5" />
+              <text x="142" y="44" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">INSTRUMENTED SERVICES</text>
+              <text x="142" y="60" text-anchor="middle" font-size="10" fill="#1e293b">clearledger_core/telemetry.py</text>
+
+              <!-- Service 1: API -->
+              <rect x="34" y="76" width="217" height="74" rx="9" fill="#0f172a" />
+              <text x="142" y="98" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">clearledger-api</text>
+              <text x="142" y="116" text-anchor="middle" font-size="10" font-weight="500" fill="#ffffff">Reconciliation runs, approvals</text>
+              <text x="142" y="133" text-anchor="middle" font-size="9.5" font-weight="500" fill="#a7f3d0">FastAPI + HTTPX + Domain Metrics</text>
+
+              <!-- Service 2: Worker -->
+              <rect x="34" y="164" width="217" height="74" rx="9" fill="#0f172a" />
+              <text x="142" y="186" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">clearledger-worker</text>
+              <text x="142" y="204" text-anchor="middle" font-size="10" font-weight="500" fill="#ffffff">Exception flows, shadow, SQS depth</text>
+              <text x="142" y="221" text-anchor="middle" font-size="9.5" font-weight="500" fill="#a7f3d0">LangGraph + Shadow + SQS Gauges</text>
+
+              <!-- Service 3: Gateway -->
+              <rect x="34" y="252" width="217" height="74" rx="9" fill="#0f172a" />
+              <text x="142" y="274" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">clearledger-gateway</text>
+              <text x="142" y="292" text-anchor="middle" font-size="10" font-weight="500" fill="#ffffff">LLM calls, Bedrock failover, spend</text>
+              <text x="142" y="309" text-anchor="middle" font-size="9.5" font-weight="500" fill="#a7f3d0">Latency Histogram + USD Counters</text>
+
+              <!-- Service 4: ERP MCP -->
+              <rect x="34" y="340" width="217" height="74" rx="9" fill="#0f172a" />
+              <text x="142" y="362" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">clearledger-erp-mcp</text>
+              <text x="142" y="380" text-anchor="middle" font-size="10" font-weight="500" fill="#ffffff">ERP tool calls &amp; JE posting</text>
+              <text x="142" y="397" text-anchor="middle" font-size="9.5" font-weight="500" fill="#a7f3d0">FastAPI + JSON Trace Logs</text>
+
+              <rect x="34" y="424" width="217" height="34" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.2" />
+              <text x="142" y="445" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">OTLP/HTTP: /v1/traces, metrics, logs</text>
+
+              <!-- Arrow Services -> Collector -->
+              <line x1="265" y1="245" x2="322" y2="245" stroke="#4f46e5" stroke-width="2.5" marker-end="url(#arr-indigo)" />
+              <text x="293" y="232" text-anchor="middle" font-size="9.5" font-weight="700" fill="#312e81">OTLP</text>
+              <text x="293" y="262" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1e293b">4318</text>
+
+              <!-- Column 2: OTel Collector -->
+              <rect x="326" y="70" width="224" height="350" rx="12" fill="#eef2ff" stroke="#4f46e5" stroke-width="2" />
+              <rect x="326" y="70" width="224" height="44" rx="12" fill="#4f46e5" />
+              <text x="438" y="90" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff">OpenTelemetry Collector</text>
+              <text x="438" y="105" text-anchor="middle" font-size="9.5" font-weight="600" fill="#ffffff">otel-collector.yaml</text>
+
+              <!-- Receiver box -->
+              <rect x="342" y="128" width="192" height="58" rx="8" fill="#ffffff" stroke="#818cf8" stroke-width="1.3" />
+              <text x="438" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">1. OTLP Receiver</text>
+              <text x="438" y="164" text-anchor="middle" font-size="9.5" fill="#1e293b">gRPC :4317 · HTTP :4318</text>
+              <text x="438" y="178" text-anchor="middle" font-size="9.5" fill="#1e293b">Health check :13133</text>
+
+              <line x1="438" y1="186" x2="438" y2="206" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr-indigo)" />
+
+              <!-- Processor box -->
+              <rect x="342" y="210" width="192" height="66" rx="8" fill="#ffffff" stroke="#818cf8" stroke-width="1.3" />
+              <text x="438" y="230" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">2. Processors</text>
+              <text x="438" y="246" text-anchor="middle" font-size="9.5" fill="#1e293b">memory_limiter (256 MiB cap)</text>
+              <text x="438" y="262" text-anchor="middle" font-size="9.5" fill="#1e293b">batch (2s timeout / 512 items)</text>
+
+              <line x1="438" y1="276" x2="438" y2="296" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr-indigo)" />
+
+              <!-- 3 Exporters -->
+              <rect x="342" y="300" width="192" height="106" rx="8" fill="#ffffff" stroke="#818cf8" stroke-width="1.3" />
+              <text x="438" y="320" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">3. Signal Pipelines</text>
+              <text x="438" y="340" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">Metrics → :8889/metrics</text>
+              <text x="438" y="362" text-anchor="middle" font-size="10" font-weight="700" fill="#312e81">Traces → OTLP gRPC :4317</text>
+              <text x="438" y="384" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">Logs → OTLP HTTP /otlp</text>
+
+              <!-- Column 3: 3 Backends + Alertmanager -->
+              <!-- Prometheus -->
+              <rect x="615" y="26" width="225" height="118" rx="11" fill="#ecfdf5" stroke="#059669" stroke-width="1.8" />
+              <rect x="615" y="26" width="225" height="32" rx="11" fill="#059669" />
+              <text x="727" y="47" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">Prometheus</text>
+              <text x="727" y="76" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Scrapes Collector every 10s</text>
+              <text x="727" y="94" text-anchor="middle" font-size="10" fill="#1e293b">Evaluates 5 alerts every 15s</text>
+              <text x="727" y="112" text-anchor="middle" font-size="9.5" fill="#065f46">PromQL time-series database</text>
+              <text x="727" y="130" text-anchor="middle" font-size="9.5" fill="#1e293b">alerts.yml + prometheus.yml</text>
+
+              <!-- Alertmanager -->
+              <rect x="886" y="26" width="214" height="118" rx="11" fill="#fff1f2" stroke="#e11d48" stroke-width="1.8" />
+              <rect x="886" y="26" width="214" height="32" rx="11" fill="#e11d48" />
+              <text x="993" y="47" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">Alertmanager</text>
+              <text x="993" y="76" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Groups &amp; Deduplicates</text>
+              <text x="993" y="94" text-anchor="middle" font-size="10" fill="#1e293b">By alertname, severity, domain</text>
+              <text x="993" y="112" text-anchor="middle" font-size="9.5" fill="#9f1239">2 Critical · 3 Warning rules</text>
+              <text x="993" y="130" text-anchor="middle" font-size="9.5" fill="#1e293b">15s group wait · 1h repeat</text>
+
+              <!-- Tempo -->
+              <rect x="615" y="186" width="225" height="118" rx="11" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.8" />
+              <rect x="615" y="186" width="225" height="32" rx="11" fill="#4f46e5" />
+              <text x="727" y="207" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">Grafana Tempo</text>
+              <text x="727" y="236" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Distributed Trace Store</text>
+              <text x="727" y="254" text-anchor="middle" font-size="10" fill="#1e293b">End-to-end span waterfalls</text>
+              <text x="727" y="272" text-anchor="middle" font-size="9.5" fill="#312e81">Service Node Graph enabled</text>
+              <text x="727" y="290" text-anchor="middle" font-size="9.5" fill="#1e293b">24h block retention (local)</text>
+
+              <!-- Loki -->
+              <rect x="615" y="346" width="225" height="118" rx="11" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8" />
+              <rect x="615" y="346" width="225" height="32" rx="11" fill="#0284c7" />
+              <text x="727" y="367" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">Grafana Loki</text>
+              <text x="727" y="396" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Indexed JSON Log Store</text>
+              <text x="727" y="414" text-anchor="middle" font-size="10" fill="#1e293b">Indexes service &amp; env labels</text>
+              <text x="727" y="432" text-anchor="middle" font-size="9.5" fill="#0369a1">Derived TraceID link → Tempo</text>
+              <text x="727" y="450" text-anchor="middle" font-size="9.5" fill="#1e293b">TSDB v13 · 168h max age</text>
+
+              <!-- Column 4: Grafana -->
+              <rect x="886" y="186" width="214" height="278" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2" />
+              <rect x="886" y="186" width="214" height="38" rx="12" fill="#d97706" />
+              <text x="993" y="210" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">Grafana UI</text>
+
+              <rect x="900" y="238" width="186" height="58" rx="8" fill="#ffffff" stroke="#fbbf24" stroke-width="1.3" />
+              <text x="993" y="257" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">3 Pre-Built Dashboards</text>
+              <text x="993" y="273" text-anchor="middle" font-size="9.5" fill="#1e293b">Ops &amp; SLOs · Gateway &amp; Cost</text>
+              <text x="993" y="287" text-anchor="middle" font-size="9.5" fill="#1e293b">Parallel Rollout &amp; Leakage</text>
+
+              <rect x="900" y="308" width="186" height="62" rx="8" fill="#ffffff" stroke="#fbbf24" stroke-width="1.3" />
+              <text x="993" y="328" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Explore &amp; Cross-Links</text>
+              <text x="993" y="344" text-anchor="middle" font-size="9.5" fill="#1e293b">Tempo Trace ↔ Loki Logs</text>
+              <text x="993" y="359" text-anchor="middle" font-size="9.5" fill="#1e293b">1-click TraceID correlation</text>
+
+              <rect x="900" y="382" width="186" height="66" rx="8" fill="#0f172a" />
+              <text x="993" y="403" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">Access Endpoints</text>
+              <text x="993" y="420" text-anchor="middle" font-size="9.5" font-weight="500" fill="#a7f3d0">Local: localhost:20301</text>
+              <text x="993" y="436" text-anchor="middle" font-size="9.5" font-weight="500" fill="#a7f3d0">AWS: /grafana/ (HTTPS)</text>
+
+              <!-- Fan-out connectors Collector -> Backends -->
+              <path d="M 550 335 C 585 335, 575 86, 610 86" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#arr-emerald)" />
+              <path d="M 550 358 C 582 358, 582 245, 610 245" fill="none" stroke="#4f46e5" stroke-width="2.2" marker-end="url(#arr-indigo)" />
+              <path d="M 550 380 C 585 380, 582 405, 610 405" fill="none" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arr-sky)" />
+
+              <!-- Prometheus -> Alertmanager -->
+              <line x1="840" y1="85" x2="880" y2="85" stroke="#e11d48" stroke-width="2.2" marker-end="url(#arr-rose)" />
+
+              <!-- Backends -> Grafana -->
+              <path d="M 840 120 C 864 120, 864 250, 881 250" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arr-emerald)" />
+              <line x1="840" y1="270" x2="881" y2="270" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr-indigo)" />
+              <line x1="840" y1="405" x2="881" y2="405" stroke="#0284c7" stroke-width="2" marker-end="url(#arr-sky)" />
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            <strong>Zero-lock-in design:</strong> All four Python services export exclusively via OTLP/HTTP to the Collector. Prometheus pulls metrics from the Collector's <code>:8889/metrics</code> endpoint, while the Collector pushes traces to Tempo and structured logs to Loki.
+          </div>
+        </div>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Diagram 2 — Non-Blocking Request &amp; Trace Propagation Sequence</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#0f172a;"></span>Sync Business Request</span>
+              <span class="legend-item"><span class="dot" style="background:#4f46e5;"></span>Async Background Telemetry Flush</span>
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>Return Response</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Non-blocking request and trace propagation sequence diagram">
+              <defs>
+                <marker id="seq1-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f172a" />
+                </marker>
+                <marker id="seq1-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5" />
+                </marker>
+                <marker id="seq1-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+                </marker>
+              </defs>
+
+              <rect x="0" y="0" width="1120" height="470" rx="14" fill="#f8fafc" />
+
+              <!-- Participant Headers (6 columns centered at 95, 280, 465, 650, 835, 1020) -->
+              <rect x="20" y="20" width="150" height="44" rx="9" fill="#0f172a" />
+              <text x="95" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Web / User</text>
+              <text x="95" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#a7f3d0">Browser UI</text>
+
+              <rect x="205" y="20" width="150" height="44" rx="9" fill="#059669" />
+              <text x="280" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">clearledger-api</text>
+              <text x="280" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">FastAPI + OTel SDK</text>
+
+              <rect x="390" y="20" width="150" height="44" rx="9" fill="#4f46e5" />
+              <text x="465" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">clearledger-worker</text>
+              <text x="465" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">LangGraph + HTTPX</text>
+
+              <rect x="575" y="20" width="150" height="44" rx="9" fill="#0284c7" />
+              <text x="650" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">erp-mcp / gateway</text>
+              <text x="650" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Downstream Services</text>
+
+              <rect x="760" y="20" width="150" height="44" rx="9" fill="#312e81" />
+              <text x="835" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">OTel Collector</text>
+              <text x="835" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#fde68a">OTLP :4318</text>
+
+              <rect x="945" y="20" width="155" height="44" rx="9" fill="#d97706" />
+              <text x="1022" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Tempo / Loki / Prom</text>
+              <text x="1022" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Storage Backends</text>
+
+              <!-- Lifelines -->
+              <line x1="95" y1="64" x2="95" y2="448" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="280" y1="64" x2="280" y2="448" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="465" y1="64" x2="465" y2="448" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="650" y1="64" x2="650" y2="448" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="835" y1="64" x2="835" y2="448" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="1022" y1="64" x2="1022" y2="448" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+
+              <!-- Band 1: Synchronous Request Path -->
+              <rect x="16" y="78" width="705" height="226" rx="10" fill="#ffffff" fill-opacity="0.72" stroke="#cbd5e1" stroke-width="1.2" />
+              <text x="30" y="97" font-size="10.5" font-weight="800" fill="#0f172a">PHASE A · SYNCHRONOUS BUSINESS PATH (Zero Telemetry Wait)</text>
+
+              <!-- Step 1 -->
+              <line x1="95" y1="120" x2="274" y2="120" stroke="#0f172a" stroke-width="2" marker-end="url(#seq1-dark)" />
+              <text x="185" y="113" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">1. POST /api/v1/reconcile</text>
+
+              <!-- Step 2: API creates root span -->
+              <rect x="184" y="130" width="192" height="28" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.2" />
+              <text x="280" y="148" text-anchor="middle" font-size="9.5" font-weight="700" fill="#065f46">Starts root trace_id in memory</text>
+
+              <!-- Step 3: API -> Worker -->
+              <line x1="280" y1="178" x2="459" y2="178" stroke="#0f172a" stroke-width="2" marker-end="url(#seq1-dark)" />
+              <text x="370" y="171" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">2. Invoke workflow + traceparent</text>
+
+              <!-- Step 4: Worker -> ERP/Gateway -->
+              <line x1="465" y1="210" x2="644" y2="210" stroke="#0f172a" stroke-width="2" marker-end="url(#seq1-dark)" />
+              <text x="555" y="203" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">3. HTTPX injects same traceparent</text>
+
+              <!-- Step 5: Downstream -> Worker -->
+              <line x1="650" y1="242" x2="471" y2="242" stroke="#059669" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#seq1-emerald)" />
+              <text x="558" y="235" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">4. Tool / model result + child spans</text>
+
+              <!-- Step 6: API -> User -->
+              <line x1="280" y1="284" x2="101" y2="284" stroke="#059669" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#seq1-emerald)" />
+              <text x="190" y="276" text-anchor="middle" font-size="10" font-weight="800" fill="#065f46">5. HTTP 200 returned immediately</text>
+
+              <!-- Band 2: Async Background Telemetry Flush -->
+              <rect x="220" y="318" width="884" height="134" rx="10" fill="#eef2ff" fill-opacity="0.88" stroke="#818cf8" stroke-width="1.4" />
+              <text x="236" y="338" font-size="10.5" font-weight="800" fill="#312e81">PHASE B · ASYNCHRONOUS BACKGROUND EXPORT (Never Blocks Reconciliation)</text>
+
+              <!-- Step 7: All services flush spans/logs -->
+              <line x1="280" y1="364" x2="829" y2="364" stroke="#4f46e5" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#seq1-indigo)" />
+              <text x="555" y="357" text-anchor="middle" font-size="10" font-weight="700" fill="#312e81">6. BatchSpanProcessor &amp; BatchLogRecordProcessor flush OTLP/HTTP (traces + JSON logs)</text>
+
+              <!-- Step 8: Periodic metrics -->
+              <line x1="465" y1="398" x2="829" y2="398" stroke="#4f46e5" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#seq1-indigo)" />
+              <text x="647" y="391" text-anchor="middle" font-size="10" font-weight="700" fill="#312e81">7. PeriodicExportingMetricReader pushes counters/histograms every 15s</text>
+
+              <!-- Step 9: Collector fans out -->
+              <line x1="835" y1="432" x2="1016" y2="432" stroke="#4f46e5" stroke-width="2.2" marker-end="url(#seq1-indigo)" />
+              <text x="926" y="425" text-anchor="middle" font-size="10" font-weight="800" fill="#312e81">8. Batch (2s) → Tempo, Loki, Prom</text>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            Because spans, logs, and metrics queue in background threads (<code>BatchSpanProcessor</code>, <code>BatchLogRecordProcessor</code>, and 15-second metric export), an observability slowdown or restart never stalls invoice reconciliation.
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: TRACE & LOG CORRELATION -->
+      <section id="correlation">
+        <div class="section-header">
+          <span class="section-badge">03 · Correlation</span>
+          <h2>How Trace IDs Link Every Service, Span &amp; Log Line</h2>
+        </div>
+        <p class="section-intro">
+          A single invoice exception touches up to four microservices. Because <code>clearledger_core/telemetry.py</code> enables both <code>FastAPIInstrumentor</code> and <code>HTTPXClientInstrumentor</code>, every outbound HTTP call automatically injects the W3C <code>traceparent</code> header, and <code>JsonTraceFormatter</code> stamps the exact same 32-character <code>trace_id</code> onto every log line.
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Diagram 3 — Distributed Trace Waterfall &amp; Bidirectional Tempo ↔ Loki Linking</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>clearledger-api</span>
+              <span class="legend-item"><span class="dot" style="background:#4f46e5;"></span>clearledger-worker</span>
+              <span class="legend-item"><span class="dot" style="background:#0284c7;"></span>clearledger-erp-mcp</span>
+              <span class="legend-item"><span class="dot" style="background:#d97706;"></span>clearledger-gateway</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Distributed trace waterfall and trace-to-log correlation diagram">
+              <rect x="0" y="0" width="1120" height="430" rx="14" fill="#f8fafc" />
+
+              <!-- Top banner: shared trace_id -->
+              <rect x="20" y="18" width="1080" height="40" rx="10" fill="#0f172a" />
+              <text x="40" y="43" font-size="12" font-weight="700" fill="#a7f3d0">SHARED W3C TRACE ID:</text>
+              <text x="210" y="43" font-size="12" font-weight="700" fill="#ffffff" font-family="ui-monospace, monospace">4bf92f3577b34da6a3ce929d0e0e4736</text>
+              <text x="1080" y="43" text-anchor="end" font-size="11" font-weight="600" fill="#fde68a">Propagated via HTTPX traceparent header</text>
+
+              <!-- Waterfall panel (Left/Top) -->
+              <rect x="20" y="72" width="1080" height="218" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+              <text x="38" y="96" font-size="12" font-weight="800" fill="#0f172a">TEMPO TRACE WATERFALL (Example Exception Flow — Total 620 ms)</text>
+              <text x="530" y="96" font-size="10" font-weight="700" fill="#1e293b">0 ms</text>
+              <text x="695" y="96" font-size="10" font-weight="700" fill="#1e293b">200 ms</text>
+              <text x="865" y="96" font-size="10" font-weight="700" fill="#1e293b">400 ms</text>
+              <text x="1030" y="96" font-size="10" font-weight="700" fill="#1e293b">620 ms</text>
+
+              <!-- Grid lines -->
+              <line x1="530" y1="104" x2="530" y2="278" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="700" y1="104" x2="700" y2="278" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4 3" />
+              <line x1="870" y1="104" x2="870" y2="278" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4 3" />
+              <line x1="1045" y1="104" x2="1045" y2="278" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4 3" />
+
+              <!-- Row 1: API -->
+              <text x="38" y="130" font-size="11" font-weight="700" fill="#065f46">1. clearledger-api</text>
+              <text x="180" y="130" font-size="10.5" fill="#1e293b">POST /api/v1/reconcile (tier-1 &amp; enqueue)</text>
+              <rect x="530" y="114" width="525" height="22" rx="5" fill="#059669" />
+              <text x="792" y="129" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">Root Span · 620 ms</text>
+
+              <!-- Row 2: Worker -->
+              <text x="52" y="164" font-size="11" font-weight="700" fill="#312e81">2. clearledger-worker</text>
+              <text x="206" y="164" font-size="10.5" fill="#1e293b">LangGraph exception workflow</text>
+              <rect x="580" y="148" width="445" height="22" rx="5" fill="#4f46e5" />
+              <text x="802" y="163" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">Workflow Execution · 520 ms</text>
+
+              <!-- Row 3: ERP MCP -->
+              <text x="68" y="198" font-size="11" font-weight="700" fill="#0369a1">3. clearledger-erp-mcp</text>
+              <text x="232" y="198" font-size="10.5" fill="#1e293b">get_invoice_bundle + get_vendor_history</text>
+              <rect x="605" y="182" width="115" height="22" rx="5" fill="#0284c7" />
+              <text x="662" y="197" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">ERP · 125 ms</text>
+
+              <!-- Row 4: Gateway Embeddings / RAG -->
+              <text x="68" y="232" font-size="11" font-weight="700" fill="#92400e">4. clearledger-gateway</text>
+              <text x="232" y="232" font-size="10.5" fill="#1e293b">POST /v1/embed (policy retrieval)</text>
+              <rect x="726" y="216" width="94" height="22" rx="5" fill="#d97706" />
+              <text x="773" y="231" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">95 ms</text>
+
+              <!-- Row 5: Gateway Reasoning / Failover -->
+              <text x="68" y="266" font-size="11" font-weight="700" fill="#92400e">5. clearledger-gateway</text>
+              <text x="232" y="266" font-size="10.5" fill="#1e293b">POST /v1/chat (reasoning + controls)</text>
+              <rect x="826" y="250" width="175" height="22" rx="5" fill="#b45309" />
+              <text x="913" y="265" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">Model Call · 210 ms</text>
+
+              <!-- Bottom: Loki JSON Log + Grafana Link -->
+              <rect x="20" y="306" width="665" height="106" rx="12" fill="#0f172a" />
+              <text x="38" y="328" font-size="11" font-weight="800" fill="#6ee7b7">LOKI STRUCTURED JSON LOG (JsonTraceFormatter)</text>
+              <text x="38" y="349" font-size="10.5" font-weight="500" fill="#ffffff" font-family="ui-monospace, monospace">{"timestamp": "2026-10-15T14:22:09Z", "level": "WARNING",</text>
+              <text x="38" y="367" font-size="10.5" font-weight="500" fill="#ffffff" font-family="ui-monospace, monospace"> "service": "clearledger-gateway", "message": "Failover to AWS Bedrock",</text>
+              <text x="38" y="385" font-size="10.5" font-weight="700" fill="#fde68a" font-family="ui-monospace, monospace"> "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736", "span_id": "00f067aa0ba902b7"}</text>
+              <text x="38" y="402" font-size="10" font-weight="500" fill="#a7f3d0">↑ Grafana Loki derivedFields regex turns trace_id into a direct Tempo link</text>
+
+              <rect x="705" y="306" width="395" height="106" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="1.8" />
+              <text x="724" y="330" font-size="11.5" font-weight="800" fill="#065f46">TWO-WAY NAVIGATION IN GRAFANA</text>
+              <text x="724" y="352" font-size="10.5" font-weight="700" fill="#0f172a">Log → Trace (Loki derivedFields):</text>
+              <text x="724" y="368" font-size="10" fill="#1e293b">Click TraceID on any Loki log to open its waterfall in Tempo.</text>
+              <text x="724" y="388" font-size="10.5" font-weight="700" fill="#0f172a">Trace → Logs (Tempo tracesToLogsV2):</text>
+              <text x="724" y="404" font-size="10" fill="#1e293b">Click "Logs for this span" in Tempo (±5m filter by TraceID).</text>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            Configured automatically in <code>infra/observability/grafana/provisioning/datasources/datasources.yaml</code>. Operators never have to copy-paste timestamps or hunt across separate log streams.
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: METRICS, DASHBOARDS & ALERTS -->
+      <section id="dashboards-alerts">
+        <div class="section-header">
+          <span class="section-badge">04 · Dashboards &amp; Alerts</span>
+          <h2>Custom Domain Metrics, 3 Dashboards &amp; 5 Alert Rules</h2>
+        </div>
+        <p class="section-intro">
+          Instead of relying only on generic CPU or HTTP 500 metrics, ClearLedger instruments financial-control KPIs directly inside <code>ClearLedgerMetrics</code> so Grafana dashboards and Prometheus alerts speak the exact language of reconciliation, rollout safety, and LLM gateway resilience.
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Diagram 4 — From Domain Metrics to Pre-Provisioned Dashboards &amp; Financial-Control Alerts</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#0f172a;"></span>Custom OTel Metrics</span>
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>Grafana Dashboards</span>
+              <span class="legend-item"><span class="dot" style="background:#e11d48;"></span>Critical Alert</span>
+              <span class="legend-item"><span class="dot" style="background:#d97706;"></span>Warning Alert</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Domain metrics to Grafana dashboards and Prometheus alerts map">
+              <defs>
+                <marker id="arr-m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+                </marker>
+                <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48" />
+                </marker>
+                <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+                </marker>
+              </defs>
+
+              <rect x="0" y="0" width="1120" height="470" rx="14" fill="#f8fafc" />
+
+              <!-- Column Headers -->
+              <text x="175" y="34" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">CUSTOM OTEL METRICS (Prometheus)</text>
+              <text x="550" y="34" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065f46">3 PRE-PROVISIONED GRAFANA DASHBOARDS</text>
+              <text x="935" y="34" text-anchor="middle" font-size="11.5" font-weight="800" fill="#9f1239">5 PROMETHEUS ALERT RULES</text>
+
+              <!-- Group 1: Operations Metrics -->
+              <rect x="20" y="50" width="310" height="128" rx="10" fill="#0f172a" />
+              <text x="36" y="73" font-size="11" font-weight="800" fill="#6ee7b7">Operations &amp; Queue Metrics</text>
+              <text x="36" y="94" font-size="10" font-weight="500" fill="#ffffff" font-family="ui-monospace, monospace">clearledger.reconciliation.runs</text>
+              <text x="36" y="112" font-size="10" font-weight="500" fill="#ffffff" font-family="ui-monospace, monospace">clearledger.reconciliation.invoices</text>
+              <text x="36" y="130" font-size="10" font-weight="500" fill="#ffffff" font-family="ui-monospace, monospace">clearledger.exceptions.processed / decisions</text>
+              <text x="36" y="148" font-size="10" font-weight="500" fill="#fde68a" font-family="ui-monospace, monospace">clearledger.sqs.queue_depth (gauge)</text>
+              <text x="36" y="166" font-size="9.5" font-weight="500" fill="#a7f3d0">+ Loki live service log panel</text>
+
+              <!-- Group 2: Gateway Metrics -->
+              <rect x="20" y="194" width="310" height="118" rx="10" fill="#0f172a" />
+              <text x="36" y="217" font-size="11" font-weight="800" fill="#fde68a">LLM Gateway, Failover &amp; Spend Metrics</text>
+              <text x="36" y="239" font-size="10" font-weight="500" fill="#ffffff" font-family="ui-monospace, monospace">clearledger.gateway.requests</text>
+              <text x="36" y="258" font-size="10" font-weight="500" fill="#ffffff" font-family="ui-monospace, monospace">clearledger.gateway.cost_usd</text>
+              <text x="36" y="277" font-size="10" font-weight="500" fill="#ffffff" font-family="ui-monospace, monospace">clearledger.gateway.latency_ms (hist)</text>
+              <text x="36" y="297" font-size="9.5" font-weight="500" fill="#a7f3d0">Labels: provider, model, failover, status</text>
+
+              <!-- Group 3: Shadow Metrics -->
+              <rect x="20" y="328" width="310" height="116" rx="10" fill="#0f172a" />
+              <text x="36" y="351" font-size="11" font-weight="800" fill="#a5b4fc">Parallel Rollout &amp; Gate Metrics</text>
+              <text x="36" y="375" font-size="10" font-weight="500" fill="#ffffff" font-family="ui-monospace, monospace">clearledger.shadow.comparisons</text>
+              <text x="36" y="395" font-size="10" font-weight="700" fill="#fda4af" font-family="ui-monospace, monospace">clearledger.shadow.dollar_leakage_usd</text>
+              <text x="36" y="418" font-size="9.5" font-weight="500" fill="#a7f3d0">Labels: decision_match, gl_exact_match</text>
+
+              <!-- Dashboard 1 -->
+              <rect x="390" y="50" width="320" height="128" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8" />
+              <text x="408" y="75" font-size="11.5" font-weight="800" fill="#065f46">1. Operations, Queues &amp; SLOs</text>
+              <text x="408" y="96" font-size="10" fill="#0f172a">• Runs, auto-reconciled &amp; exceptions KPIs</text>
+              <text x="408" y="114" font-size="10" fill="#0f172a">• Dead-Letter Queue (DLQ) depth stat</text>
+              <text x="408" y="132" font-size="10" fill="#0f172a">• Invoices by entity/outcome &amp; SQS trends</text>
+              <text x="408" y="150" font-size="10" fill="#0f172a">• Reviewer decisions &amp; embedded Loki logs</text>
+              <text x="408" y="168" font-size="9.5" font-weight="700" fill="#065f46">8 panels · clearledger-operations-slos.json</text>
+
+              <!-- Dashboard 2 -->
+              <rect x="390" y="194" width="320" height="118" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" />
+              <text x="408" y="218" font-size="11.5" font-weight="800" fill="#92400e">2. LLM Gateway, Failover &amp; Cost</text>
+              <text x="408" y="239" font-size="10" fill="#0f172a">• Total calls, Bedrock failovers &amp; USD spend</text>
+              <text x="408" y="257" font-size="10" fill="#0f172a">• Rate-limited / budget-shed counter</text>
+              <text x="408" y="275" font-size="10" fill="#0f172a">• Provider/endpoint volume &amp; p95 latency</text>
+              <text x="408" y="295" font-size="9.5" font-weight="700" fill="#92400e">6 panels · clearledger-llm-gateway.json</text>
+
+              <!-- Dashboard 3 -->
+              <rect x="390" y="328" width="320" height="116" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.8" />
+              <text x="408" y="352" font-size="11.5" font-weight="800" fill="#312e81">3. Parallel Rollout &amp; Leakage Gate</text>
+              <text x="408" y="373" font-size="10" fill="#0f172a">• Comparisons evaluated &amp; agreement rate</text>
+              <text x="408" y="391" font-size="10" fill="#0f172a">• Exact General Ledger (GL) coding match %</text>
+              <text x="408" y="409" font-size="10" fill="#0f172a">• Dollar leakage gate (must stay $0.00)</text>
+              <text x="408" y="428" font-size="9.5" font-weight="700" fill="#312e81">5 panels · clearledger-parallel-rollout.json</text>
+
+              <!-- 5 Alert Rules -->
+              <!-- Alert 1: DLQ Critical -->
+              <rect x="770" y="50" width="330" height="64" rx="9" fill="#fff1f2" stroke="#e11d48" stroke-width="1.8" />
+              <text x="786" y="71" font-size="10.5" font-weight="800" fill="#9f1239">CRITICAL · ClearLedgerSqsDlqNonEmpty</text>
+              <text x="786" y="89" font-size="9.5" fill="#0f172a">Any *-dlq queue depth &gt; 0 for 1m</text>
+              <text x="786" y="104" font-size="9.5" fill="#1e293b">Domain: queue_operations</text>
+
+              <!-- Alert 2: Failover Warning -->
+              <rect x="770" y="130" width="330" height="64" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" />
+              <text x="786" y="151" font-size="10.5" font-weight="800" fill="#92400e">WARNING · ClearLedgerLlmFailoverActive</text>
+              <text x="786" y="169" font-size="9.5" fill="#0f172a">Any Bedrock failover call in last 10m (for 0m)</text>
+              <text x="786" y="184" font-size="9.5" fill="#1e293b">Domain: llm_gateway</text>
+
+              <!-- Alert 3: Gateway Errors Warning -->
+              <rect x="770" y="210" width="330" height="64" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" />
+              <text x="786" y="231" font-size="10.5" font-weight="800" fill="#92400e">WARNING · ClearLedgerGatewayErrorSpike</text>
+              <text x="786" y="249" font-size="9.5" fill="#0f172a">&gt; 5 provider errors in last 5m (for 1m)</text>
+              <text x="786" y="264" font-size="9.5" fill="#1e293b">Domain: llm_gateway</text>
+
+              <!-- Alert 4: High Latency Warning -->
+              <rect x="770" y="290" width="330" height="64" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" />
+              <text x="786" y="311" font-size="10.5" font-weight="800" fill="#92400e">WARNING · ClearLedgerHighGatewayLatency</text>
+              <text x="786" y="329" font-size="9.5" fill="#0f172a">Gateway p95 latency &gt; 8000 ms for 2m</text>
+              <text x="786" y="344" font-size="9.5" fill="#1e293b">Domain: slo</text>
+
+              <!-- Alert 5: Dollar Leakage Critical -->
+              <rect x="770" y="370" width="330" height="74" rx="9" fill="#fff1f2" stroke="#e11d48" stroke-width="2" />
+              <text x="786" y="392" font-size="10.5" font-weight="800" fill="#9f1239">CRITICAL · ClearLedgerDollarLeakageDetected</text>
+              <text x="786" y="410" font-size="9.5" fill="#0f172a">Shadow dollar leakage &gt; $0.00 in 5m (immediate)</text>
+              <text x="786" y="427" font-size="9.5" font-weight="700" fill="#9f1239">Domain: financial_controls (blocks auto-post)</text>
+
+              <!-- Arrows Metrics -> Dashboards -->
+              <line x1="330" y1="114" x2="384" y2="114" stroke="#334155" stroke-width="2" marker-end="url(#arr-m)" />
+              <line x1="330" y1="253" x2="384" y2="253" stroke="#334155" stroke-width="2" marker-end="url(#arr-m)" />
+              <line x1="330" y1="386" x2="384" y2="386" stroke="#334155" stroke-width="2" marker-end="url(#arr-m)" />
+
+              <!-- Arrows Dashboards -> Alerts -->
+              <line x1="710" y1="82" x2="764" y2="82" stroke="#e11d48" stroke-width="2" marker-end="url(#arr-r)" />
+              <path d="M 710 232 C 742 232, 742 162, 764 162" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arr-a)" />
+              <line x1="710" y1="242" x2="764" y2="242" stroke="#d97706" stroke-width="2" marker-end="url(#arr-a)" />
+              <path d="M 710 264 C 742 264, 742 322, 764 322" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arr-a)" />
+              <line x1="710" y1="406" x2="764" y2="406" stroke="#e11d48" stroke-width="2" marker-end="url(#arr-r)" />
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            Prometheus automatically converts OpenTelemetry dot-separated metric names to underscores with Prometheus suffixes (for example, <code>clearledger.gateway.requests</code> becomes <code>clearledger_gateway_requests_total</code>).
+          </div>
+        </div>
+
+        <h3>Prometheus Financial-Control Alert Rules (<code>infra/observability/alerts.yml</code>)</h3>
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Alert Name</th>
+                <th>Severity</th>
+                <th>Trigger Condition</th>
+                <th>Why It Matters</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>ClearLedgerDollarLeakageDetected</code></td>
+                <td><span class="sev-crit">Critical</span></td>
+                <td><code>increase(clearledger_shadow_dollar_leakage_usd_total[5m]) &gt; 0</code> (fires immediately)</td>
+                <td>Parallel rollout detected a dollar discrepancy or missed control hold. Promotion from shadow/assisted review to automated posting must stay blocked until root-caused.</td>
+              </tr>
+              <tr>
+                <td><code>ClearLedgerSqsDlqNonEmpty</code></td>
+                <td><span class="sev-crit">Critical</span></td>
+                <td><code>max by (queue) (clearledger_sqs_queue_depth{queue=~".*-dlq"}) &gt; 0</code> for <code>1m</code></td>
+                <td>One or more reconciliation exceptions exhausted worker retries and landed in a Dead-Letter Queue (DLQ); requires operator inspection and replay.</td>
+              </tr>
+              <tr>
+                <td><code>ClearLedgerLlmFailoverActive</code></td>
+                <td><span class="sev-warn">Warning</span></td>
+                <td><code>increase(clearledger_gateway_requests_total{failover="true"}[10m]) &gt; 0</code></td>
+                <td>The Redis circuit breaker tripped on the primary Anthropic provider and traffic automatically shifted to Amazon Web Services (AWS) Bedrock.</td>
+              </tr>
+              <tr>
+                <td><code>ClearLedgerGatewayErrorSpike</code></td>
+                <td><span class="sev-warn">Warning</span></td>
+                <td><code>increase(clearledger_gateway_requests_total{status="error"}[5m]) &gt; 5</code> for <code>1m</code></td>
+                <td>Elevated provider or credential errors inside the model gateway; check Loki logs and gateway circuit-breaker state.</td>
+              </tr>
+              <tr>
+                <td><code>ClearLedgerHighGatewayLatency</code></td>
+                <td><span class="sev-warn">Warning</span></td>
+                <td><code>p95(clearledger_gateway_latency_ms) &gt; 8000</code> for <code>2m</code></td>
+                <td>Gateway 95th-percentile latency breached the 8-second SLO; inspect Tempo traces to identify slow upstream model or embedding calls.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Diagram 5 — Live Failover, Alerting &amp; Operator Investigation Sequence</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#d97706;"></span>Failover &amp; Telemetry</span>
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>Prometheus Pull &amp; Eval</span>
+              <span class="legend-item"><span class="dot" style="background:#e11d48;"></span>Alert Firing</span>
+              <span class="legend-item"><span class="dot" style="background:#4f46e5;"></span>Grafana Investigation</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 510" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Live LLM failover, Prometheus alerting, and Grafana investigation sequence diagram">
+              <defs>
+                <marker id="seq2-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+                </marker>
+                <marker id="seq2-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+                </marker>
+                <marker id="seq2-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48" />
+                </marker>
+                <marker id="seq2-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5" />
+                </marker>
+              </defs>
+
+              <rect x="0" y="0" width="1120" height="510" rx="14" fill="#f8fafc" />
+
+              <!-- 6 Participant Boxes (centers: 95, 280, 465, 650, 835, 1022) -->
+              <rect x="20" y="20" width="150" height="44" rx="9" fill="#0f172a" />
+              <text x="95" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">clearledger-gateway</text>
+              <text x="95" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#fde68a">Anthropic → Bedrock</text>
+
+              <rect x="205" y="20" width="150" height="44" rx="9" fill="#312e81" />
+              <text x="280" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">OTel Collector</text>
+              <text x="280" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">:4318 in · :8889 out</text>
+
+              <rect x="390" y="20" width="150" height="44" rx="9" fill="#059669" />
+              <text x="465" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Prometheus</text>
+              <text x="465" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Scrape 10s · Eval 15s</text>
+
+              <rect x="575" y="20" width="150" height="44" rx="9" fill="#e11d48" />
+              <text x="650" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Alertmanager</text>
+              <text x="650" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Group &amp; Notify</text>
+
+              <rect x="760" y="20" width="150" height="44" rx="9" fill="#0284c7" />
+              <text x="835" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Tempo &amp; Loki</text>
+              <text x="835" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Traces + JSON Logs</text>
+
+              <rect x="945" y="20" width="155" height="44" rx="9" fill="#d97706" />
+              <text x="1022" y="40" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Operator (Grafana)</text>
+              <text x="1022" y="55" text-anchor="middle" font-size="9.5" font-weight="500" fill="#ffffff">Dashboards &amp; Explore</text>
+
+              <!-- Lifelines -->
+              <line x1="95" y1="64" x2="95" y2="492" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="280" y1="64" x2="280" y2="492" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="465" y1="64" x2="465" y2="492" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="650" y1="64" x2="650" y2="492" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="835" y1="64" x2="835" y2="492" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+              <line x1="1022" y1="64" x2="1022" y2="492" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" />
+
+              <!-- Step 1: Self box on gateway -->
+              <rect x="20" y="80" width="224" height="44" rx="7" fill="#fffbeb" stroke="#d97706" stroke-width="1.5" />
+              <text x="132" y="99" text-anchor="middle" font-size="10" font-weight="800" fill="#92400e">1. Anthropic fails → Circuit opens</text>
+              <text x="132" y="114" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0f172a">Auto-routes request to AWS Bedrock</text>
+
+              <!-- Step 2: Gateway -> Collector -->
+              <line x1="95" y1="148" x2="274" y2="148" stroke="#d97706" stroke-width="2.2" marker-end="url(#seq2-amber)" />
+              <text x="185" y="140" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400e">2. Push OTLP (failover="true")</text>
+
+              <!-- Step 3: Collector pushes traces & logs to Tempo & Loki -->
+              <line x1="280" y1="180" x2="829" y2="180" stroke="#d97706" stroke-width="2" marker-end="url(#seq2-amber)" />
+              <text x="555" y="173" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">3. Collector pushes trace span → Tempo &amp; WARNING log (with trace_id) → Loki</text>
+
+              <!-- Step 4: Prometheus PULLS from Collector -->
+              <line x1="465" y1="220" x2="286" y2="220" stroke="#059669" stroke-width="2.2" marker-end="url(#seq2-emerald)" />
+              <text x="375" y="213" text-anchor="middle" font-size="9.5" font-weight="800" fill="#065f46">4. PULL GET :8889/metrics (10s)</text>
+
+              <line x1="280" y1="248" x2="459" y2="248" stroke="#059669" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#seq2-emerald)" />
+              <text x="370" y="241" text-anchor="middle" font-size="9.5" font-weight="600" fill="#065f46">clearledger_gateway_requests_total</text>
+
+              <!-- Step 5: Prometheus evaluates alerts.yml -->
+              <rect x="356" y="264" width="220" height="36" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.4" />
+              <text x="466" y="280" text-anchor="middle" font-size="9.5" font-weight="800" fill="#065f46">5. Eval alerts.yml (every 15s)</text>
+              <text x="466" y="294" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">increase(...failover="true"[10m]) &gt; 0</text>
+
+              <!-- Step 6: Prometheus -> Alertmanager -->
+              <line x1="465" y1="324" x2="644" y2="324" stroke="#e11d48" stroke-width="2.2" marker-end="url(#seq2-rose)" />
+              <text x="555" y="317" text-anchor="middle" font-size="9.5" font-weight="800" fill="#9f1239">6. Fire ClearLedgerLlmFailoverActive</text>
+
+              <!-- Step 7: Alertmanager groups & alerts Operator -->
+              <line x1="650" y1="358" x2="1016" y2="358" stroke="#e11d48" stroke-width="2.2" marker-end="url(#seq2-rose)" />
+              <text x="835" y="351" text-anchor="middle" font-size="10" font-weight="800" fill="#9f1239">7. Grouped alert (15s wait · grouped by alertname/severity/domain)</text>
+
+              <!-- Step 8: Operator checks Grafana -> Prometheus -->
+              <rect x="440" y="378" width="664" height="114" rx="10" fill="#eef2ff" fill-opacity="0.88" stroke="#818cf8" stroke-width="1.4" />
+              <text x="456" y="397" font-size="10.5" font-weight="800" fill="#312e81">OPERATOR ROOT-CAUSE WORKFLOW IN GRAFANA</text>
+
+              <line x1="1022" y1="420" x2="471" y2="420" stroke="#4f46e5" stroke-width="2" marker-end="url(#seq2-indigo)" />
+              <text x="748" y="413" text-anchor="middle" font-size="10" font-weight="700" fill="#312e81">8. Open "LLM Gateway, Failover &amp; Cost" dashboard → sees Bedrock spike &amp; USD spend</text>
+
+              <line x1="1022" y1="452" x2="841" y2="452" stroke="#4f46e5" stroke-width="2" marker-end="url(#seq2-indigo)" />
+              <text x="932" y="445" text-anchor="middle" font-size="9.5" font-weight="700" fill="#312e81">9. Inspect Tempo trace</text>
+
+              <line x1="835" y1="480" x2="1016" y2="480" stroke="#4f46e5" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#seq2-indigo)" />
+              <text x="926" y="473" text-anchor="middle" font-size="9.5" font-weight="700" fill="#312e81">10. 1-click Loki error log</text>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            Notice the hybrid model: services <strong>push</strong> OTLP telemetry to the Collector, the Collector <strong>pushes</strong> traces and logs to Tempo/Loki, and Prometheus <strong>pulls</strong> (scrapes) metrics every 10 seconds before driving Alertmanager.
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: LOCAL VS AWS ECS -->
+      <section id="deployment">
+        <div class="section-header">
+          <span class="section-badge">05 · Runtime Packaging</span>
+          <h2>Local Docker Compose vs. AWS ECS Fargate</h2>
+        </div>
+        <p class="section-intro">
+          The exact same six open-source observability images and YAML configs run both on your laptop and on AWS—only the container networking changes.
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-header">
+            <div class="diagram-title">Diagram 6 — Identical Stack, Two Packaging Modes (Local vs. AWS ECS)</div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:#059669;"></span>Local Docker Compose</span>
+              <span class="legend-item"><span class="dot" style="background:#4f46e5;"></span>AWS ECS Multi-Container Task</span>
+              <span class="legend-item"><span class="dot" style="background:#d97706;"></span>Public Entry (Grafana)</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 1120 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Local Docker Compose versus AWS ECS observability packaging diagram">
+              <rect x="0" y="0" width="1120" height="380" rx="14" fill="#f8fafc" />
+
+              <!-- Left: Local Docker Compose -->
+              <rect x="20" y="20" width="520" height="340" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2" />
+              <rect x="20" y="20" width="520" height="40" rx="12" fill="#059669" />
+              <text x="280" y="45" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">LOCAL LAPTOP (make up-obs · Docker Compose)</text>
+
+              <text x="40" y="84" font-size="11" font-weight="700" fill="#065f46">6 separate containers on Docker bridge network (optional profile):</text>
+
+              <rect x="40" y="98" width="230" height="58" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.3" />
+              <text x="155" y="119" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">otel-collector</text>
+              <text x="155" y="137" text-anchor="middle" font-size="10" fill="#1e293b">localhost:20431 (OTLP) · 20889</text>
+
+              <rect x="290" y="98" width="230" height="58" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.3" />
+              <text x="405" y="119" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">prometheus + alertmanager</text>
+              <text x="405" y="137" text-anchor="middle" font-size="10" fill="#1e293b">localhost:20909 · 20903</text>
+
+              <rect x="40" y="170" width="230" height="58" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.3" />
+              <text x="155" y="191" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">tempo + loki</text>
+              <text x="155" y="209" text-anchor="middle" font-size="10" fill="#1e293b">localhost:20320 · 20310</text>
+
+              <rect x="290" y="170" width="230" height="58" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" />
+              <text x="405" y="191" text-anchor="middle" font-size="11" font-weight="800" fill="#92400e">grafana (UI)</text>
+              <text x="405" y="209" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">http://localhost:20301</text>
+
+              <rect x="40" y="246" width="480" height="94" rx="9" fill="#0f172a" />
+              <text x="58" y="270" font-size="11" font-weight="800" fill="#6ee7b7">How containers talk locally:</text>
+              <text x="58" y="290" font-size="10" font-weight="500" fill="#ffffff">• Compose DNS resolves otel-collector, tempo, loki &amp; prometheus.</text>
+              <text x="58" y="308" font-size="10" font-weight="500" fill="#ffffff">• Config files bind-mounted straight from infra/observability/.</text>
+              <text x="58" y="326" font-size="10" font-weight="500" fill="#fde68a">• Local host ports use 20xxx so they never clash with other apps.</text>
+
+              <!-- Right: AWS ECS Fargate -->
+              <rect x="580" y="20" width="520" height="340" rx="12" fill="#eef2ff" stroke="#4f46e5" stroke-width="2" />
+              <rect x="580" y="20" width="520" height="40" rx="12" fill="#4f46e5" />
+              <text x="840" y="45" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">AWS CLOUD (Single ECS Fargate Multi-Container Task)</text>
+
+              <text x="600" y="84" font-size="11" font-weight="700" fill="#312e81">1 ECS task runs all 6 containers side-by-side over 127.0.0.1:</text>
+
+              <rect x="600" y="98" width="480" height="54" rx="8" fill="#ffffff" stroke="#818cf8" stroke-width="1.4" />
+              <text x="840" y="119" text-anchor="middle" font-size="11" font-weight="700" fill="#312e81">Init Container: prepare-ecs-config.py</text>
+              <text x="840" y="137" text-anchor="middle" font-size="10" fill="#1e293b">Rewrites Docker hostnames → 127.0.0.1 into shared /shared-config volume</text>
+
+              <rect x="600" y="166" width="232" height="62" rx="8" fill="#ffffff" stroke="#818cf8" stroke-width="1.4" />
+              <text x="716" y="187" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Internal Telemetry Sink</text>
+              <text x="716" y="204" text-anchor="middle" font-size="9.5" fill="#1e293b">OTel + Prometheus + Alertmanager</text>
+              <text x="716" y="218" text-anchor="middle" font-size="9.5" fill="#1e293b">Tempo + Loki (private VPC only)</text>
+
+              <rect x="848" y="166" width="232" height="62" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" />
+              <text x="964" y="187" text-anchor="middle" font-size="11" font-weight="800" fill="#92400e">Grafana Behind CloudFront</text>
+              <text x="964" y="204" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">https://api.&lt;env&gt;.../grafana/</text>
+              <text x="964" y="218" text-anchor="middle" font-size="9.5" fill="#1e293b">Admin password in Secrets Manager</text>
+
+              <rect x="600" y="246" width="480" height="94" rx="9" fill="#0f172a" />
+              <text x="618" y="270" font-size="11" font-weight="800" fill="#a5b4fc">Why one multi-container task on AWS?</text>
+              <text x="618" y="290" font-size="10" font-weight="500" fill="#ffffff">• Keeps AWS footprint lean (1 Fargate task instead of 6 separate ECS services).</text>
+              <text x="618" y="308" font-size="10" font-weight="500" fill="#ffffff">• Backend tasks push OTLP to observability.clearledger.&lt;env&gt;.local:4318.</text>
+              <text x="618" y="326" font-size="10" font-weight="500" fill="#fde68a">• Only Grafana is reachable externally (via CloudFront + ALB X-Origin-Verify).</text>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            Because <code>infra/observability/prepare-ecs-config.py</code> translates the local YAML files on startup, there is only one source of truth for alerts, dashboards, and datasource links.
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 6: QUICK-START & QUERIES -->
+      <section id="quickstart">
+        <div class="section-header">
+          <span class="section-badge">06 · Hands-On</span>
+          <h2>Quick-Start &amp; Everyday Query Recipes</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <span class="pill pill-emerald">Start &amp; Login (Local)</span>
+            <h3>Launch Full Stack + Observability</h3>
+            <p>Start all ClearLedger services together with the six observability containers:</p>
+            <pre>make up-obs</pre>
+            <ul>
+              <li>Open Grafana at <code>http://localhost:20301</code> (local default credentials: <code>admin</code> / <code>clearledger_local_grafana</code>; click <strong>Skip</strong> if prompted to change password).</li>
+              <li>Open <strong>Dashboards → ClearLedger</strong> to view all three pre-built dashboards.</li>
+              <li>Stop everything cleanly with <code>make down-obs</code>.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <span class="pill pill-indigo">Grafana Explore</span>
+            <h3>Inspecting Live Traces &amp; Logs</h3>
+            <ul>
+              <li><strong>Tempo (Traces):</strong> Open <strong>Explore → Tempo</strong>, set <strong>Query type</strong> to <code>Search</code>, set the time range to <strong>Last 1 hour</strong>, and click <strong>Run query</strong>. Click any trace to inspect its service waterfall and jump straight to its logs.</li>
+              <li><strong>Loki (Logs):</strong> Open <strong>Explore → Loki</strong>, set the time range to <strong>Last 1 hour</strong>, and run:</li>
+            </ul>
+            <pre>{service_name=~"clearledger-.*"}</pre>
+            <ul>
+              <li>Expand any JSON log line and click its <strong>TraceID</strong> button to jump directly into Tempo.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Local Inspection URLs:</strong> Grafana <code>http://localhost:20301</code> · Prometheus <code>http://localhost:20909</code> · Alertmanager <code>http://localhost:20903</code> · OTel Collector metrics <code>http://localhost:20889/metrics</code> · Loki <code>http://localhost:20310</code> · Tempo <code>http://localhost:20320</code>.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="diagram-lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-panel">
+      <div class="lightbox-bar">
+        <div id="lightbox-title" class="lightbox-title">Diagram</div>
+        <div class="lightbox-controls">
+          <button type="button" class="lb-btn" id="lb-zoom-out" title="Zoom out">−</button>
+          <button type="button" class="lb-btn" id="lb-zoom-reset" title="Reset zoom">100%</button>
+          <button type="button" class="lb-btn" id="lb-zoom-in" title="Zoom in">+</button>
+          <button type="button" class="lb-btn lb-close" id="lb-close">Close (Esc)</button>
+        </div>
+      </div>
+      <div class="lightbox-body">
+        <div id="lightbox-stage" class="lightbox-stage"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const lightbox = document.getElementById("diagram-lightbox");
+      const stage = document.getElementById("lightbox-stage");
+      const titleEl = document.getElementById("lightbox-title");
+      const resetBtn = document.getElementById("lb-zoom-reset");
+      let zoomPct = 100;
+
+      function applyZoom() {
+        stage.style.width = zoomPct + "%";
+        resetBtn.textContent = zoomPct + "%";
+      }
+      function openLightbox(card) {
+        const svg = card.querySelector(".diagram-wrap svg");
+        const heading = card.querySelector(".diagram-title");
+        if (!svg) return;
+        stage.innerHTML = "";
+        const clone = svg.cloneNode(true);
+        clone.removeAttribute("style");
+        stage.appendChild(clone);
+        titleEl.textContent = heading ? heading.textContent : "Observability Diagram";
+        zoomPct = 100;
+        applyZoom();
+        lightbox.classList.add("open");
+        document.body.style.overflow = "hidden";
+      }
+      function closeLightbox() {
+        lightbox.classList.remove("open");
+        document.body.style.overflow = "";
+      }
+
+      document.querySelectorAll(".diagram-card").forEach(function (card) {
+        const header = card.querySelector(".diagram-header");
+        const wrap = card.querySelector(".diagram-wrap");
+        if (header) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "enlarge-btn";
+          btn.textContent = "Enlarge";
+          btn.addEventListener("click", function () { openLightbox(card); });
+          header.appendChild(btn);
+        }
+        if (wrap) {
+          wrap.title = "Click to enlarge diagram";
+          wrap.addEventListener("click", function () { openLightbox(card); });
+        }
+      });
+
+      document.getElementById("lb-zoom-in").addEventListener("click", function () {
+        zoomPct = Math.min(220, zoomPct + 25);
+        applyZoom();
+      });
+      document.getElementById("lb-zoom-out").addEventListener("click", function () {
+        zoomPct = Math.max(75, zoomPct - 25);
+        applyZoom();
+      });
+      resetBtn.addEventListener("click", function () {
+        zoomPct = 100;
+        applyZoom();
+      });
+      document.getElementById("lb-close").addEventListener("click", closeLightbox);
+      lightbox.addEventListener("click", function (e) {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && lightbox.classList.contains("open")) closeLightbox();
+      });
+    })();
+  </script>
+</body>
+</html>

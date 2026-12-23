@@ -2,6 +2,19 @@
 
 Chronological record of what each phase shipped, key engineering trade-offs, and migrations (most recent phase at the bottom).
 
+| Phase | Focus | Key Deliverable |
+| :--- | :--- | :--- |
+| **0A – 0B** | Bootstrap & CI | Python 3.12 + Next.js 16 workspace, Docker Compose (`20xxx` ports), GitHub Actions CI, initial architecture & flow docs |
+| **1A – 1B** | Schema & Seeder | 4 PostgreSQL 17 schemas (22 tables, `pgvector`/`tsvector`/`pg_trgm`), YAML scenario packs, digital & scanned PDFs, chaos bursts |
+| **2A – 2C** | Auth, MCP & Fast Path | Single-path RS256 OIDC/JWT + Demo IdP + SoD, 13-tool Streamable HTTP `erp-mcp`, deterministic `$0` matcher + REST API |
+| **3A – 3B** | Gateway & Temporal RAG | Dedicated LLM/RAG Gateway (Anthropic → Bedrock failover, micro-USD budgets), two-stage effective-date hybrid retrieval (`bm25s` + RRF) |
+| **4A – 4B** | Controls & LangGraph Worker | Verified `Decimal` toolbelt, 7 fraud detectors, 100% deterministic controls verifier, durable `AsyncPostgresSaver` HITL + S3 SOX bundles |
+| **5A – 5B** | Parallel Rollout & Evals | Fault-isolated read-only parallel runner + `$0.00` leakage promotion gate, 60-case `$0` CI evals + LangSmith sync |
+| **6A – 6B** | Finance Web Workspace | 5-tab plain-language Next.js dashboard (Executive Overview, Exception Queue, Journal Entries, Audit & Evidence, Parallel Rollout) |
+| **7A – 7D** | Observability, AWS & Docs | OTel/Prometheus/Loki/Tempo/Grafana stack, Terraform `shared` + `env` (`demo`/`staging`/`production`), SHA-pinned deploy/promote/destroy CI, `docs/architecture.html` & documentation polish |
+
+---
+
 ## Phase 0A — Repository Bootstrap & Service Skeleton (`feat/0a-repo-bootstrap`)
 
 * **Shipped:**
@@ -185,3 +198,11 @@ Chronological record of what each phase shipped, key engineering trade-offs, and
   * Authored the complete AWS deployment and operations runbook (`docs/deploy-to-aws.md`), linked it from `README.md` and `docs/repo.md`, and added automated workflow integrity tests (`tests/test_workflows.py`).
 * **Key Trade-Offs:**
   * Gated `push-images` in `ci.yml` on `vars.AWS_ACCOUNT_ID != ''` so CI stays green on forks or pre-AWS-bootstrap pushes without requiring dummy secrets, while immediately enabling immutable ECR pushes once the account variable is set.
+
+## Phase 7D — Visual Architecture Guide & Documentation Polish (`feat/7d-docs-polish-and-architecture-html`)
+
+* **Shipped:**
+  * Created standalone, zero-dependency visual HTML guides with click-to-enlarge inline SVG diagrams: [docs/architecture.html](architecture.html) (7 diagrams covering invoice flow, 6-service security boundaries, PostgreSQL schemas, building & querying RAG, progressive rollout/RBAC, and AWS cloud architecture), [docs/flows.html](flows.html) (5 sequence diagrams covering 3-way matching, exception investigation & Controller review, parallel evaluation/shadow mode, OIDC/SoD auth, and gateway failover), [docs/data-model-and-seeding.html](data-model-and-seeding.html) (3 diagrams covering the 4-schema overview and full Entity-Relationship Diagrams across all 22 tables), and [docs/observability.html](observability.html) (6 diagrams covering the OpenTelemetry pipeline, non-blocking trace propagation sequence, trace-to-log correlation, dashboards & financial-control alerts, live failover/alerting sequence, and local vs. AWS ECS packaging), leaving `docs/architecture.md` intact as requested.
+  * Audited and polished `README.md`, `docs/flows.md` (added "At a Glance" summary table, plain-language rationale callouts, and Flow 5 covering Anthropic → AWS Bedrock gateway failover), `docs/data-model-and-seeding.md`, `docs/evals-and-shadow-mode.md`, `docs/building-running.md` (added First 5 Minutes Walkthrough), and `docs/implementation.md` (added top Phase 0A–7D summary table).
+* **Key Trade-Offs:**
+  * Built `docs/architecture.html` with pure inline SVG and zero external fonts/CDNs so it renders identically offline via `file://`, prints cleanly to PDF, and avoids Mermaid layout limitations for multi-zone security boundaries.
