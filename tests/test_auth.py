@@ -84,10 +84,10 @@ def test_demo_idp_discovery_jwks_and_rs256_roundtrip() -> None:
     assert len(jwks.json()["keys"]) == 1
     assert jwks.json()["keys"][0]["alg"] == "RS256"
 
-    # Login as priya.controller with shared demo password
+    # Login as alex.controller with shared demo password
     tok_resp = client.post(
         "/auth/demo/token",
-        json={"username": "priya.controller", "password": "try-clearledger"},
+        json={"username": "alex.controller", "password": "try-clearledger"},
     )
     assert tok_resp.status_code == 200
     access_token = tok_resp.json()["access_token"]
@@ -95,7 +95,7 @@ def test_demo_idp_discovery_jwks_and_rs256_roundtrip() -> None:
     me = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {access_token}"})
     assert me.status_code == 200
     body = me.json()
-    assert body["username"] == "priya.controller"
+    assert body["username"] == "alex.controller"
     assert body["roles"] == ["controller"]
     assert body["is_read_only"] is False
 
@@ -111,7 +111,7 @@ def test_demo_idp_discovery_jwks_and_rs256_roundtrip() -> None:
 
 
 def test_demo_admin_shared_password_toggle_on_and_off() -> None:
-    # Default ON (demo/local): maya.admin accepts shared password and appears shared in personas
+    # Default ON (demo/local): jim.admin accepts shared password and appears shared in personas
     app_shared = create_api_app(
         auth_settings=AuthSettings(
             clearledger_env="demo",
@@ -124,16 +124,16 @@ def test_demo_admin_shared_password_toggle_on_and_off() -> None:
     personas_shared = {
         p["username"]: p for p in client_shared.get("/auth/demo/personas").json()["personas"]
     }
-    assert personas_shared["maya.admin"]["uses_shared_demo_password"] is True
+    assert personas_shared["jim.admin"]["uses_shared_demo_password"] is True
     assert (
         client_shared.post(
             "/auth/demo/token",
-            json={"username": "maya.admin", "password": "try-clearledger"},
+            json={"username": "jim.admin", "password": "try-clearledger"},
         ).status_code
         == 200
     )
 
-    # Flipped OFF (staging / locked demo): maya.admin rejects shared password, requires secret
+    # Flipped OFF (staging / locked demo): jim.admin rejects shared password, requires secret
     app_locked = create_api_app(
         auth_settings=AuthSettings(
             clearledger_env="staging",
@@ -147,18 +147,18 @@ def test_demo_admin_shared_password_toggle_on_and_off() -> None:
     personas_locked = {
         p["username"]: p for p in client_locked.get("/auth/demo/personas").json()["personas"]
     }
-    assert personas_locked["maya.admin"]["uses_shared_demo_password"] is False
+    assert personas_locked["jim.admin"]["uses_shared_demo_password"] is False
     assert (
         client_locked.post(
             "/auth/demo/token",
-            json={"username": "maya.admin", "password": "try-clearledger"},
+            json={"username": "jim.admin", "password": "try-clearledger"},
         ).status_code
         == 401
     )
     assert (
         client_locked.post(
             "/auth/demo/token",
-            json={"username": "maya.admin", "password": "secret-admin-password-999"},
+            json={"username": "jim.admin", "password": "secret-admin-password-999"},
         ).status_code
         == 200
     )
@@ -227,9 +227,9 @@ def test_rbac_and_segregation_of_duties_matrix() -> None:
         assert res.status_code == 200
         return str(res.json()["access_token"])
 
-    clerk_tok = _token_for("alex.clerk")
-    ctrl_tok = _token_for("priya.controller")
-    auditor_tok = _token_for("david.auditor")
+    clerk_tok = _token_for("ron.clerk")
+    ctrl_tok = _token_for("alex.controller")
+    auditor_tok = _token_for("sam.auditor")
 
     # AP Clerk CAN approve another user's minor non-AJE item <= $5,000
     r_ok = client.post(
@@ -251,7 +251,7 @@ def test_rbac_and_segregation_of_duties_matrix() -> None:
         "/api/v1/auth/check-approval",
         headers={"Authorization": f"Bearer {clerk_tok}"},
         json={
-            "created_by": "alex.clerk",
+            "created_by": "ron.clerk",
             "variance_amount": "100.00",
             "clerk_approval_cap": "5000.00",
             "is_aje": False,
@@ -297,7 +297,7 @@ def test_rbac_and_segregation_of_duties_matrix() -> None:
         "/api/v1/auth/check-approval",
         headers={"Authorization": f"Bearer {ctrl_tok}"},
         json={
-            "created_by": "alex.clerk",
+            "created_by": "ron.clerk",
             "variance_amount": "14200.00",
             "clerk_approval_cap": "5000.00",
             "is_aje": True,
@@ -311,7 +311,7 @@ def test_rbac_and_segregation_of_duties_matrix() -> None:
         "/api/v1/auth/check-approval",
         headers={"Authorization": f"Bearer {ctrl_tok}"},
         json={
-            "created_by": "priya.controller",
+            "created_by": "alex.controller",
             "variance_amount": "100.00",
             "clerk_approval_cap": "5000.00",
             "is_aje": True,

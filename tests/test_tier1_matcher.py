@@ -151,11 +151,11 @@ def test_live_tier1_reconciliation_api_reconciles_all_good_and_routes_all_bad_to
         with TestClient(app) as client:
             clerk_token = client.post(
                 "/auth/demo/token",
-                json={"username": "alex.clerk", "password": "try-clearledger"},
+                json={"username": "ron.clerk", "password": "try-clearledger"},
             ).json()["access_token"]
             auditor_token = client.post(
                 "/auth/demo/token",
-                json={"username": "david.auditor", "password": "try-clearledger"},
+                json={"username": "sam.auditor", "password": "try-clearledger"},
             ).json()["access_token"]
 
             clerk_headers = {"Authorization": f"Bearer {clerk_token}"}

@@ -54,6 +54,11 @@ def test_terraform_security_and_architecture_invariants() -> None:
     iam_tf = (TF_DIR / "modules" / "compute" / "iam.tf").read_text(encoding="utf-8")
     assert iam_tf.count("bedrock:InvokeModel") == 2  # InvokeModel + InvokeModelWithResponseStream
 
+    # 6. Apex domain points persistently to GitHub Pages in shared DNS
+    shared_dns = (TF_DIR / "shared" / "dns_and_secrets.tf").read_text(encoding="utf-8")
+    assert "185.199.108.153" in shared_dns
+    assert "2606:50c0:8000::153" in shared_dns
+
 
 def test_environment_profiles_enforce_expected_tiers_and_guards() -> None:
     demo = (ENV_PROFILES / "demo.tfvars").read_text(encoding="utf-8")

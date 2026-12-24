@@ -79,8 +79,8 @@ def test_journal_entry_draft_validates_balance_and_sod() -> None:
         entity_code="US-HQ",
         period_code="2026-10",
         description="Price variance within materiality tolerance",
-        created_by="alex.clerk",
-        approved_by="priya.controller",
+        created_by="ron.clerk",
+        approved_by="alex.controller",
         lines=[
             JournalEntryLineDraft(
                 line_number=1,
@@ -103,7 +103,7 @@ def test_journal_entry_draft_validates_balance_and_sod() -> None:
             entity_code="US-HQ",
             period_code="2026-10",
             description="Unbalanced entry",
-            created_by="alex.clerk",
+            created_by="ron.clerk",
             lines=[
                 JournalEntryLineDraft(
                     line_number=1, gl_account_code="5190", debit=Decimal("100.00")
@@ -119,8 +119,8 @@ def test_journal_entry_draft_validates_balance_and_sod() -> None:
             entity_code="US-HQ",
             period_code="2026-10",
             description="Self-approved entry",
-            created_by="alex.clerk",
-            approved_by="alex.clerk",
+            created_by="ron.clerk",
+            approved_by="ron.clerk",
             lines=[
                 JournalEntryLineDraft(
                     line_number=1, gl_account_code="5190", debit=Decimal("10.00")
@@ -250,8 +250,8 @@ def test_postgres_migration_roundtrip_and_constraints() -> None:
                     period_code="2026-10",
                     description="Invalid self-approval",
                     status="posted",
-                    created_by="alex.clerk",
-                    approved_by="alex.clerk",
+                    created_by="ron.clerk",
+                    approved_by="ron.clerk",
                 )
             )
             with pytest.raises(IntegrityError):
@@ -266,7 +266,7 @@ def test_postgres_migration_roundtrip_and_constraints() -> None:
                 period_code="2026-10",
                 description="Valid header",
                 status="draft",
-                created_by="alex.clerk",
+                created_by="ron.clerk",
             )
             session.add(je)
             session.flush()

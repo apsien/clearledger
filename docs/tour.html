@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClearLedger — Interactive 5-Minute Product Tour</title>
+  <meta
+    name="description"
+    content="Self-guided 6-stop hands-on tour of ClearLedger: deterministic 3-way matching, effective-date contract retrieval, fraud controls, Controller approvals, shadow mode, and live Grafana observability."
+  />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --emerald: #059669;
+      --emerald-dark: #047857;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --sky: #0284c7;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 8px 24px -10px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+
+    /* Top Nav */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 13px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      color: var(--emerald);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .brand-name { font-size: 17px; font-weight: 800; letter-spacing: -0.025em; }
+    .brand-name span { color: var(--emerald); }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+    }
+    .nav-link:hover { color: var(--text); }
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--emerald);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .nav-cta:hover { background: var(--emerald-dark); }
+
+    .container { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+    /* Hero */
+    .hero {
+      padding: 48px 0 36px;
+      background: radial-gradient(ellipse 80% 55% at 50% -15%, rgba(16, 185, 129, 0.1), transparent 70%);
+      border-bottom: 1px solid var(--border);
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(28px, 4vw, 38px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .hero p {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      color: var(--text-muted);
+      max-width: 740px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .btn-primary { background: var(--emerald); color: #ffffff; }
+    .btn-primary:hover { background: var(--emerald-dark); }
+    .btn-secondary {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+    .btn-secondary:hover { border-color: var(--emerald); color: var(--emerald); }
+
+    /* Progress Bar */
+    .progress-bar-card {
+      margin: 26px 0 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .progress-label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+    .progress-label strong { color: var(--emerald); }
+    .progress-track {
+      flex: 1;
+      min-width: 180px;
+      max-width: 360px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #059669, #10b981);
+      transition: width 0.2s ease;
+    }
+    .reset-btn {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .reset-btn:hover { color: var(--text); border-color: var(--text-subtle); }
+
+    /* Personas Box */
+    .personas-section { padding: 32px 0 8px; }
+    .personas-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .personas-card h2 { margin: 0 0 6px; font-size: 17px; font-weight: 750; }
+    .personas-card > p { margin: 0 0 16px; font-size: 13.5px; color: var(--text-muted); }
+    .personas-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .persona {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+    }
+    .persona-name { font-size: 13.5px; font-weight: 700; color: var(--text); }
+    .persona-role { font-size: 11.5px; font-weight: 700; color: var(--emerald); margin-top: 2px; }
+    .persona-username {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      color: var(--text-subtle);
+      margin-top: 2px;
+    }
+    .persona-desc { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+    /* Tour Stops */
+    .stops-section { padding: 24px 0 52px; }
+    .stop-list { display: flex; flex-direction: column; gap: 16px; }
+    .stop-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .stop-card.done { border-color: var(--emerald-border); box-shadow: var(--shadow-md); }
+    .stop-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .stop-title-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .stop-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      color: var(--emerald);
+    }
+    .stop-card h3 { margin: 0; font-size: 18px; font-weight: 750; letter-spacing: -0.015em; }
+    .stop-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .stop-check input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+
+    .stop-body {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 18px;
+      margin-top: 10px;
+    }
+    .try-box h4, .ai-box h4 {
+      margin: 0 0 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .try-box h4 { color: var(--sky); }
+    .ai-box h4 { color: var(--emerald); }
+    .try-box ol {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+    .try-box li { margin-bottom: 6px; }
+    .try-box strong { color: var(--text); }
+
+    .ai-box {
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      border-left: 3px solid var(--emerald);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 13px;
+      color: #064e3b;
+    }
+    .ai-box p { margin: 0; }
+    .ai-box strong { color: #022c22; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 1.5px 5px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+
+    /* Bottom Card */
+    .bottom-cta {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px 28px;
+      margin-bottom: 44px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .bottom-cta h2 { margin: 0 0 5px; font-size: 19px; }
+    .bottom-cta p { margin: 0; font-size: 13.5px; color: var(--text-muted); max-width: 580px; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 26px 0 40px;
+      font-size: 13px;
+      color: var(--text-subtle);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    .footer-links a { color: var(--text-muted); text-decoration: none; }
+    .footer-links a:hover { color: var(--emerald); }
+
+    @media (max-width: 900px) {
+      .personas-grid, .stop-body { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-badge" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2.5" />
+            <line x1="8" y1="9" x2="16" y2="9" />
+            <line x1="8" y1="13" x2="13" y2="13" />
+            <polyline points="14.5 15.5 16 17 18.5 14" />
+          </svg>
+        </span>
+        <span class="brand-name">Clear<span>Ledger</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Tour navigation">
+        <a class="nav-link" href="index.html">← Home</a>
+        <a class="nav-link" href="how-clearledger-works.html">How It Works</a>
+        <a class="nav-link" href="https://api.app.clearledger.appliedaieng.com/grafana/" target="_blank" rel="noopener noreferrer">Observability ↗</a>
+        <!-- TODO: replace with published ClearLedger walkthrough video URL -->
+        <a class="nav-link" href="https://youtube.com" target="_blank" rel="noopener noreferrer">Video ↗</a>
+        <a class="nav-link" href="https://github.com/apsien/clearledger" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="nav-cta" href="https://app.clearledger.appliedaieng.com" target="_blank" rel="noopener noreferrer">Open Live Demo ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow">5-Minute Hands-On Walkthrough</div>
+        <h1>Take a Guided Tour of ClearLedger</h1>
+        <p>
+          Open the live ClearLedger workspace in a second tab and walk through six quick stops to experience deterministic 3-way matching, effective-date contract retrieval, fraud &amp; prompt-injection blocks, durable Controller sign-off, shadow mode, and live Grafana traces.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://app.clearledger.appliedaieng.com" target="_blank" rel="noopener noreferrer">Open Live Demo in New Tab ↗</a>
+          <a class="btn btn-secondary" href="https://api.app.clearledger.appliedaieng.com/grafana/" target="_blank" rel="noopener noreferrer">Open Live Observability (Grafana) ↗</a>
+        </div>
+
+        <div class="progress-bar-card">
+          <div class="progress-label">Tour progress: <strong id="progress-count">0 of 6</strong> stops completed</div>
+          <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
+          <button type="button" class="reset-btn" id="reset-progress">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1-CLICK DEMO PERSONAS -->
+    <section class="personas-section">
+      <div class="container">
+        <div class="personas-card">
+          <h2>1-Click Demo Accounts (No Sign-Up Needed)</h2>
+          <p>
+            Click any persona card on the demo sign-in screen—or switch roles anytime from the top header. (If typing credentials manually, the shared demo password is <code>try-clearledger</code>.)
+          </p>
+          <div class="personas-grid">
+            <div class="persona">
+              <div class="persona-name">Ron Smith</div>
+              <div class="persona-role">AP Clerk</div>
+              <div class="persona-username">ron.clerk</div>
+              <div class="persona-desc">Runs reconciliation batches, triages exceptions, and handles minor variances within clerk cap.</div>
+            </div>
+            <div class="persona">
+              <div class="persona-name">Alex Johnson</div>
+              <div class="persona-role">Controller</div>
+              <div class="persona-username">alex.controller</div>
+              <div class="persona-desc">Approves/rejects exceptions, posts balanced journal entries, and manages rollout policy.</div>
+            </div>
+            <div class="persona">
+              <div class="persona-name">Sam Jones</div>
+              <div class="persona-role">Auditor (Read-Only)</div>
+              <div class="persona-username">sam.auditor</div>
+              <div class="persona-desc">Inspects KPIs, journal entries, and SHA-256 audit bundles with zero write permissions.</div>
+            </div>
+            <div class="persona">
+              <div class="persona-name">Jim Miller</div>
+              <div class="persona-role">Administrator</div>
+              <div class="persona-username">jim.admin</div>
+              <div class="persona-desc">Manages system settings and rollout controls (cannot self-approve journal entries).</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 GUIDED STOPS -->
+    <section class="stops-section">
+      <div class="container">
+        <div class="stop-list">
+
+          <!-- STOP 1 -->
+          <article class="stop-card" data-stop="1">
+            <div class="stop-top">
+              <div class="stop-title-group">
+                <span class="stop-badge">Stop 01</span>
+                <h3>Deterministic Fast Path — Knowing When Not to Use AI</h3>
+              </div>
+              <label class="stop-check">
+                <input type="checkbox" data-stop-check="1" />
+                <span>Completed</span>
+              </label>
+            </div>
+            <div class="stop-body">
+              <div class="try-box">
+                <h4>Try This in the Demo</h4>
+                <ol>
+                  <li>Open the live demo and click <strong>Ron Smith (AP Clerk)</strong>.</li>
+                  <li>Select <strong>US-HQ (USD)</strong> in the <strong>Legal Entity</strong> dropdown, then open <strong>Exception Review Queue</strong>.</li>
+                  <li>Click <strong>Run Reconciliation (US-HQ)</strong> and watch the status banner appear.</li>
+                </ol>
+              </div>
+              <div class="ai-box">
+                <h4>What You're Seeing (Applied AI Design)</h4>
+                <p>
+                  <strong>48 clean invoices</strong> reconcile immediately in verified SQL and Python <code>Decimal</code> code at <strong>$0 AI cost</strong>. Only the <strong>25 exceptions</strong> with variances, unstructured documents, or control flags are routed asynchronously to Amazon SQS for deep investigation.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- STOP 2 -->
+          <article class="stop-card" data-stop="2">
+            <div class="stop-top">
+              <div class="stop-title-group">
+                <span class="stop-badge">Stop 02</span>
+                <h3>Effective-Date Policy &amp; Contract Retrieval</h3>
+              </div>
+              <label class="stop-check">
+                <input type="checkbox" data-stop-check="2" />
+                <span>Completed</span>
+              </label>
+            </div>
+            <div class="stop-body">
+              <div class="try-box">
+                <h4>Try This in the Demo</h4>
+                <ol>
+                  <li>Switch role to <strong>Alex Johnson (Controller)</strong> in the top bar and click <strong>Refresh</strong> after ~20–30 seconds as queued items move from <strong>Open</strong> to <strong>Pending Approval</strong>.</li>
+                  <li>Select a price or freight exception (such as <code>INV-2026-OP01</code>, <code>INV-2026-OP05</code>, or <code>INV-2026-OP12</code>).</li>
+                  <li>Inspect the <strong>Applicable Policy &amp; Contract Citations</strong> section in <strong>Exception Details</strong>.</li>
+                </ol>
+              </div>
+              <div class="ai-box">
+                <h4>What You're Seeing (Applied AI Design)</h4>
+                <p>
+                  ClearLedger filters vendor Master Services Agreements (MSAs) and GAAP policies strictly by the <strong>invoice date</strong> (<code>effective_from &lt;= invoice_date &lt;= effective_to</code>) using hybrid vector + BM25 + rerank search—so superseded H1 rate cards are never mistakenly applied to H2 invoices.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- STOP 3 -->
+          <article class="stop-card" data-stop="3">
+            <div class="stop-top">
+              <div class="stop-title-group">
+                <span class="stop-badge">Stop 03</span>
+                <h3>Unstructured Evidence, Durable Approval &amp; Audit Bundle</h3>
+              </div>
+              <label class="stop-check">
+                <input type="checkbox" data-stop-check="3" />
+                <span>Completed</span>
+              </label>
+            </div>
+            <div class="stop-body">
+              <div class="try-box">
+                <h4>Try This in the Demo</h4>
+                <ol>
+                  <li>As <strong>Alex Johnson (Controller)</strong>, select <code>INV-2026-OP02</code> (within-tolerance unit price variance) or <code>BANK-OP10-LUMPSUM</code> (multi-invoice lump-sum remittance email).</li>
+                  <li>Verify the balanced <strong>Adjusting Journal Entry</strong> preview (<code>Debits == Credits</code>), add a short note, and click <strong>Approve</strong>.</li>
+                  <li>Open <strong>Journal Entries</strong> to see the posted entry, then open <strong>Audit &amp; Evidence</strong> to inspect and download its JSON audit bundle.</li>
+                </ol>
+              </div>
+              <div class="ai-box">
+                <h4>What You're Seeing (Applied AI Design)</h4>
+                <p>
+                  Workflows pause at durable PostgreSQL checkpoints until human sign-off, resume with a cryptographically signed approval token (<code>HS256</code>) verified by the ERP adapter before posting, and write a tamper-evident <strong>SHA-256</strong> SOX audit bundle to Amazon S3.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- STOP 4 -->
+          <article class="stop-card" data-stop="4">
+            <div class="stop-top">
+              <div class="stop-title-group">
+                <span class="stop-badge">Stop 04</span>
+                <h3>Fraud &amp; Adversarial Controls (AI Proposes, Code Verifies)</h3>
+              </div>
+              <label class="stop-check">
+                <input type="checkbox" data-stop-check="4" />
+                <span>Completed</span>
+              </label>
+            </div>
+            <div class="stop-body">
+              <div class="try-box">
+                <h4>Try This in the Demo</h4>
+                <ol>
+                  <li>In <strong>Exception Review Queue</strong>, change <strong>Sort by</strong> to <strong>Amount: High to Low</strong>.</li>
+                  <li>Inspect <code>INV-BNK-701</code> (<strong>$14,200</strong> — recent vendor bank-account change).</li>
+                  <li>Inspect <code>INV-STR-501</code> / <code>INV-STR-502</code> (<strong>$4,950 + $4,900</strong> split just under the $5,000 clerk limit) and <code>INV-INJ-801</code> (scanned invoice PDF containing an embedded prompt-injection instruction).</li>
+                </ol>
+              </div>
+              <div class="ai-box">
+                <h4>What You're Seeing (Applied AI Design)</h4>
+                <p>
+                  Every model proposal passes through <strong>100% deterministic Python controls</strong> that independently check vendor bank history, structuring patterns, duplicate invoice numbers, and closed periods—blocking adversarial traps with <strong>$0.00 dollar leakage</strong> even when an attacker hides prompt instructions inside a PDF.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- STOP 5 -->
+          <article class="stop-card" data-stop="5">
+            <div class="stop-top">
+              <div class="stop-title-group">
+                <span class="stop-badge">Stop 05</span>
+                <h3>Role-Based Access, Segregation of Duties &amp; Executive Overview</h3>
+              </div>
+              <label class="stop-check">
+                <input type="checkbox" data-stop-check="5" />
+                <span>Completed</span>
+              </label>
+            </div>
+            <div class="stop-body">
+              <div class="try-box">
+                <h4>Try This in the Demo</h4>
+                <ol>
+                  <li>Switch role to <strong>Sam Jones (Auditor — Read-Only)</strong> in the top header.</li>
+                  <li>Confirm that <strong>Run Reconciliation</strong> and <strong>Approve / Reject</strong> controls are hidden and blocked at the API layer.</li>
+                  <li>Open <strong>Executive Overview</strong> to review live KPIs (Reconciled Invoices, Open Exceptions, Active Control Holds, Posted Journal Entries, Match Rate, and Est. Time Saved).</li>
+                </ol>
+              </div>
+              <div class="ai-box">
+                <h4>What You're Seeing (Applied AI Design)</h4>
+                <p>
+                  ClearLedger enforces <strong>RS256 JWT</strong> verification, role-based access control, and database-backed <strong>Segregation of Duties</strong> (<code>approver != preparer</code>)—using the exact same token verification path locally, in demo, and with enterprise SSO in production.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- STOP 6 -->
+          <article class="stop-card" data-stop="6">
+            <div class="stop-top">
+              <div class="stop-title-group">
+                <span class="stop-badge">Stop 06</span>
+                <h3>Parallel Rollout (Shadow Mode) &amp; Live Observability</h3>
+              </div>
+              <label class="stop-check">
+                <input type="checkbox" data-stop-check="6" />
+                <span>Completed</span>
+              </label>
+            </div>
+            <div class="stop-body">
+              <div class="try-box">
+                <h4>Try This in the Demo</h4>
+                <ol>
+                  <li>Switch back to <strong>Alex Johnson (Controller)</strong> and open <strong>Parallel Rollout</strong> to see the side-by-side evaluation view and strict <strong>$0.00 Dollar Leakage</strong> promotion gate.</li>
+                  <li>Click <strong>Observability (Grafana) ↗</strong> in the top navigation bar (opens directly in read-only Viewer + Explore mode—no login required).</li>
+                  <li>View the 3 dashboards under <strong>Dashboards → ClearLedger</strong>, then open <strong>☰ → Explore → Tempo</strong> (set Query type to <strong>Search</strong>, <strong>Last 1 hour</strong>) and <strong>Explore → Loki</strong> (<code>{service_name=~"clearledger-.*"}</code>).</li>
+                </ol>
+              </div>
+              <div class="ai-box">
+                <h4>What You're Seeing (Applied AI Design)</h4>
+                <p>
+                  Every service emits OpenTelemetry metrics, distributed traces, and trace-correlated JSON logs—tracking reconciliation throughput, live LLM spend, automatic <strong>Anthropic → AWS Bedrock failover</strong>, and financial-control alerts in real time.
+                </p>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <div class="container">
+      <div class="bottom-cta">
+        <div>
+          <h2>Want to Go Deeper?</h2>
+          <p>
+            Watch the walkthrough video, read how ClearLedger works, or inspect the full source code, evaluation suites, and AWS Terraform modules on GitHub.
+          </p>
+        </div>
+        <div class="cta-row">
+          <!-- TODO: replace with published ClearLedger walkthrough video URL -->
+          <a class="btn btn-secondary" href="https://youtube.com" target="_blank" rel="noopener noreferrer">Watch Video ↗</a>
+          <a class="btn btn-primary" href="https://github.com/apsien/clearledger" target="_blank" rel="noopener noreferrer">Explore GitHub Repo ↗</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div><strong>ClearLedger</strong> — Interactive Guided Tour</div>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="how-clearledger-works.html">How It Works</a>
+        <a href="https://app.clearledger.appliedaieng.com" target="_blank" rel="noopener noreferrer">Live Demo</a>
+        <a href="https://api.app.clearledger.appliedaieng.com/grafana/" target="_blank" rel="noopener noreferrer">Live Observability</a>
+        <a href="https://github.com/apsien/clearledger" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "clearledger_tour_stops_v1";
+      const checkboxes = Array.from(document.querySelectorAll("[data-stop-check]"));
+      const countEl = document.getElementById("progress-count");
+      const fillEl = document.getElementById("progress-fill");
+      const resetBtn = document.getElementById("reset-progress");
+
+      function loadState() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        } catch {
+          return {};
+        }
+      }
+
+      function saveState(state) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          // Ignore storage errors in restricted browsing modes
+        }
+      }
+
+      function render() {
+        const state = loadState();
+        let completed = 0;
+        checkboxes.forEach(function (cb) {
+          const id = cb.getAttribute("data-stop-check");
+          const checked = Boolean(state[id]);
+          cb.checked = checked;
+          if (checked) completed += 1;
+          const card = cb.closest(".stop-card");
+          if (card) card.classList.toggle("done", checked);
+        });
+        countEl.textContent = completed + " of " + checkboxes.length;
+        fillEl.style.width = Math.round((completed / checkboxes.length) * 100) + "%";
+      }
+
+      checkboxes.forEach(function (cb) {
+        cb.addEventListener("change", function () {
+          const state = loadState();
+          state[cb.getAttribute("data-stop-check")] = cb.checked;
+          saveState(state);
+          render();
+        });
+      });
+
+      resetBtn.addEventListener("click", function () {
+        saveState({});
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

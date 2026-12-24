@@ -55,7 +55,7 @@ def test_sox_audit_bundle_canonical_hash_and_serialization() -> None:
         effective_action="PROPOSE_AJE",
         resolution_status="resolved",
         human_decision="approve",
-        approver="priya.controller",
+        approver="alex.controller",
         approver_role="controller",
     )
     s3_key, hash_a = write_sox_audit_bundle(bundle, artifact_store=None)
@@ -78,7 +78,7 @@ def test_worker_internal_endpoints_enforce_api_key() -> None:
                 headers={"X-Worker-Key": "wrong"},
                 json={
                     "decision": "approve",
-                    "approver": "priya.controller",
+                    "approver": "alex.controller",
                     "approver_role": "controller",
                 },
             ).status_code
@@ -119,7 +119,7 @@ def test_live_langgraph_hitl_survives_worker_restart_posts_je_and_writes_sox_bun
             Tier1Matcher().run(
                 session,
                 entity_code="US-HQ",
-                actor_id="alex.clerk",
+                actor_id="ron.clerk",
                 actor_role="ap_clerk",
                 rollout_mode="hitl_copilot",
                 sqs_publisher=None,
@@ -241,19 +241,19 @@ def test_live_langgraph_hitl_survives_worker_restart_posts_je_and_writes_sox_bun
                     clerk_tok = (
                         await api_http.post(
                             "/auth/demo/token",
-                            json={"username": "alex.clerk", "password": "try-clearledger"},
+                            json={"username": "ron.clerk", "password": "try-clearledger"},
                         )
                     ).json()["access_token"]
                     auditor_tok = (
                         await api_http.post(
                             "/auth/demo/token",
-                            json={"username": "david.auditor", "password": "try-clearledger"},
+                            json={"username": "sam.auditor", "password": "try-clearledger"},
                         )
                     ).json()["access_token"]
                     ctrl_tok = (
                         await api_http.post(
                             "/auth/demo/token",
-                            json={"username": "priya.controller", "password": "try-clearledger"},
+                            json={"username": "alex.controller", "password": "try-clearledger"},
                         )
                     ).json()["access_token"]
 
@@ -286,7 +286,7 @@ def test_live_langgraph_hitl_survives_worker_restart_posts_je_and_writes_sox_bun
                     assert res_op02["status"] == "resolved"
                     assert res_op02["posted_je_id"] is not None
                     assert res_op02["s3_bundle_key"] == f"audit-bundles/US-HQ/{op02_id}.json"
-                    assert res_op02["decided_by"] == "priya.controller"
+                    assert res_op02["decided_by"] == "alex.controller"
 
                     # Verify JE persisted in Postgres with SoD intact
                     with session_factory() as session:
@@ -294,7 +294,7 @@ def test_live_langgraph_hitl_survives_worker_restart_posts_je_and_writes_sox_bun
                         assert je is not None
                         assert je.status == "posted"
                         assert je.created_by == "clearledger-worker"
-                        assert je.approved_by == "priya.controller"
+                        assert je.approved_by == "alex.controller"
 
                         final_audit = session.scalar(
                             select(AuditEvent).where(
@@ -310,7 +310,7 @@ def test_live_langgraph_hitl_survives_worker_restart_posts_je_and_writes_sox_bun
                     parsed_bundle = json.loads(raw_bundle.decode("utf-8"))
                     assert parsed_bundle["evidence_hash"] == res_op02["evidence_hash"]
                     assert parsed_bundle["posted_je_id"] == res_op02["posted_je_id"]
-                    assert parsed_bundle["approver"] == "priya.controller"
+                    assert parsed_bundle["approver"] == "alex.controller"
 
                     dl_resp = await api_http.get(
                         f"/api/v1/exceptions/{op02_id}/audit-bundle",
