@@ -398,6 +398,7 @@ resource "aws_ecs_task_definition" "web" {
         { name = "CLEARLEDGER_ENV", value = var.environment },
         { name = "CLEARLEDGER_GIT_SHA", value = var.image_tag },
         { name = "NEXT_PUBLIC_API_URL", value = "https://${var.api_domain}" },
+        { name = "GRAFANA_PUBLIC_URL", value = "https://${var.api_domain}/grafana/" },
       ]
       logConfiguration = {
         logDriver = "awslogs"
@@ -561,6 +562,9 @@ resource "aws_ecs_task_definition" "observability" {
         { name = "GF_SERVER_ROOT_URL", value = "https://${var.api_domain}/grafana/" },
         { name = "GF_SERVER_SERVE_FROM_SUB_PATH", value = "true" },
         { name = "GF_USERS_ALLOW_SIGN_UP", value = "false" },
+        { name = "GF_AUTH_ANONYMOUS_ENABLED", value = var.grafana_anonymous_viewer_enabled ? "true" : "false" },
+        { name = "GF_AUTH_ANONYMOUS_ORG_ROLE", value = "Viewer" },
+        { name = "GF_USERS_VIEWERS_CAN_EDIT", value = var.grafana_anonymous_viewer_enabled ? "true" : "false" },
         { name = "GF_PATHS_PROVISIONING", value = "/shared-config/grafana/provisioning" },
         { name = "GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH", value = "/shared-config/grafana/dashboards/clearledger-operations-slos.json" },
       ]

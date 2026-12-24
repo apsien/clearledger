@@ -27,9 +27,10 @@ redis_num_nodes = 1
 log_retention_days     = 3
 s3_object_lock_enabled = false
 
-auth_mode                       = "demo_idp"
-demo_shared_password            = "try-clearledger"
-demo_admin_uses_shared_password = true
+auth_mode                        = "demo_idp"
+demo_shared_password             = "try-clearledger"
+demo_admin_uses_shared_password  = true
+grafana_anonymous_viewer_enabled = true
 
 rollout_mode            = "hitl_copilot"
 shadow_mode_enabled     = false

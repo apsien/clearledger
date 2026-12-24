@@ -59,14 +59,16 @@ def test_environment_profiles_enforce_expected_tiers_and_guards() -> None:
     demo = (ENV_PROFILES / "demo.tfvars").read_text(encoding="utf-8")
     assert 'environment = "demo"' in demo
     assert "use_fargate_spot                 = true" in demo
-    assert "demo_admin_uses_shared_password = true" in demo
+    assert "demo_admin_uses_shared_password  = true" in demo
+    assert "grafana_anonymous_viewer_enabled = true" in demo
     assert "clearledger.appliedaieng.com" in demo
     assert "demo.clearledger.appliedaieng.com" in demo
 
     staging = (ENV_PROFILES / "staging.tfvars").read_text(encoding="utf-8")
     assert 'environment = "staging"' in staging
     assert "use_fargate_spot                 = false" in staging
-    assert "demo_admin_uses_shared_password = false" in staging
+    assert "demo_admin_uses_shared_password  = false" in staging
+    assert "grafana_anonymous_viewer_enabled = false" in staging
 
     prod = (ENV_PROFILES / "production.tfvars").read_text(encoding="utf-8")
     assert 'environment = "production"' in prod
@@ -79,8 +81,9 @@ def test_environment_profiles_enforce_expected_tiers_and_guards() -> None:
     assert "gateway_desired_count = 2" in prod
     assert "web_desired_count     = 2" in prod
     assert "s3_object_lock_enabled = true" in prod
-    assert 'auth_mode                       = "oidc"' in prod
-    assert "demo_admin_uses_shared_password = false" in prod
+    assert 'auth_mode                        = "oidc"' in prod
+    assert "demo_admin_uses_shared_password  = false" in prod
+    assert "grafana_anonymous_viewer_enabled = false" in prod
 
 
 def test_aws_helper_scripts_pass_bash_syntax_check() -> None:

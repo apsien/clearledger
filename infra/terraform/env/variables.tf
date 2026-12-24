@@ -132,6 +132,12 @@ variable "demo_admin_uses_shared_password" {
   default     = true
 }
 
+variable "grafana_anonymous_viewer_enabled" {
+  description = "Allow read-only anonymous Viewer access in Grafana (enabled in demo only; false in staging/production)."
+  type        = bool
+  default     = false
+}
+
 variable "oidc_issuer_url" {
   type    = string
   default = ""

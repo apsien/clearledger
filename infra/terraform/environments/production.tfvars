@@ -25,8 +25,9 @@ log_retention_days     = 30
 s3_object_lock_enabled = true
 
 # Production hard-blocks demo_idp; supply enterprise SSO URLs via -var or CI secrets
-auth_mode                       = "oidc"
-demo_admin_uses_shared_password = false
+auth_mode                        = "oidc"
+demo_admin_uses_shared_password  = false
+grafana_anonymous_viewer_enabled = false
 
 rollout_mode            = "hitl_copilot"
 shadow_mode_enabled     = true

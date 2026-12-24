@@ -1333,9 +1333,9 @@
             <p>Start all ClearLedger services together with the six observability containers:</p>
             <pre>make up-obs</pre>
             <ul>
-              <li>Open Grafana at <code>http://localhost:20301</code> (local default credentials: <code>admin</code> / <code>clearledger_local_grafana</code>; click <strong>Skip</strong> if prompted to change password).</li>
-              <li>Open <strong>Dashboards → ClearLedger</strong> to view all three pre-built dashboards.</li>
-              <li>Stop everything cleanly with <code>make down-obs</code>.</li>
+              <li>Click <strong>Observability (Grafana) ↗</strong> in the ClearLedger header or open <code>http://localhost:20301</code> directly. Both local dev and AWS <code>demo</code> enable read-only anonymous <strong>Viewer + Explore</strong> access (<code>GF_AUTH_ANONYMOUS_ENABLED=true</code>, <code>GF_USERS_VIEWERS_CAN_EDIT=true</code>), so dashboards, Tempo traces, and Loki logs open with zero login.</li>
+              <li>Admin edits remain protected: locally sign in with <code>admin</code> / <code>clearledger_local_grafana</code>; on AWS <code>staging</code> and <code>production</code>, anonymous access is strictly disabled (<code>grafana_anonymous_viewer_enabled = false</code>) and Grafana requires the Secrets Manager admin login.</li>
+              <li>Open <strong>Dashboards → ClearLedger</strong> to view all three pre-built dashboards, and stop cleanly with <code>make down-obs</code>.</li>
             </ul>
           </div>
 

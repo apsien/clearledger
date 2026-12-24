@@ -23,7 +23,16 @@ export default function RootLayout({
     env["NEXT_PUBLIC_API_URL"] ||
     "http://localhost:20800"
   ).replace(/\/$/, "");
-  const configScript = `window.__CLEARLEDGER_CONFIG__=${JSON.stringify({ apiUrl: runtimeApiUrl }).replace(/</g, "\\u003c")};`;
+  const runtimeGrafanaUrl =
+    env["GRAFANA_PUBLIC_URL"] ||
+    env["NEXT_PUBLIC_GRAFANA_URL"] ||
+    (runtimeApiUrl.startsWith("https://")
+      ? `${runtimeApiUrl}/grafana/`
+      : "http://localhost:20301");
+  const configScript = `window.__CLEARLEDGER_CONFIG__=${JSON.stringify({
+    apiUrl: runtimeApiUrl,
+    grafanaUrl: runtimeGrafanaUrl,
+  }).replace(/</g, "\\u003c")};`;
 
   return (
     <html lang="en">

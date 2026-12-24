@@ -144,6 +144,11 @@ variable "demo_admin_uses_shared_password" {
   default = true
 }
 
+variable "grafana_anonymous_viewer_enabled" {
+  type    = bool
+  default = false
+}
+
 variable "oidc_issuer_url" {
   type    = string
   default = ""

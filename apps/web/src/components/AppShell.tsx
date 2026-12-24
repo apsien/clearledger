@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+import { getGrafanaUrl } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatRoleLabel } from "@/lib/format";
 
@@ -107,27 +108,39 @@ export function AppShell({
 
         <div className="border-t border-slate-800/80 bg-slate-950/50">
           <nav
-            className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-6"
+            className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-6"
             aria-label="Workspace navigation"
           >
-            {NAV_TABS.map((tab) => {
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => onTabChange(tab.id)}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`border-b-2 px-4 py-3 text-sm font-semibold transition ${
-                    isActive
-                      ? "border-emerald-400 bg-emerald-500/10 text-white"
-                      : "border-transparent text-slate-300 hover:border-slate-600 hover:bg-slate-800/50 hover:text-white"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+            <div className="flex flex-wrap items-center gap-2">
+              {NAV_TABS.map((tab) => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => onTabChange(tab.id)}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`border-b-2 px-4 py-3 text-sm font-semibold transition ${
+                      isActive
+                        ? "border-emerald-400 bg-emerald-500/10 text-white"
+                        : "border-transparent text-slate-300 hover:border-slate-600 hover:bg-slate-800/50 hover:text-white"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <a
+              href={getGrafanaUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="my-1.5 inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-emerald-500/60 hover:text-emerald-300"
+            >
+              <span>Observability (Grafana)</span>
+              <span aria-hidden="true">↗</span>
+            </a>
           </nav>
         </div>
       </header>
