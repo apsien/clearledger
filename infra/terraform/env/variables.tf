@@ -127,7 +127,7 @@ variable "demo_shared_password" {
 }
 
 variable "demo_admin_uses_shared_password" {
-  description = "When true, maya.admin uses the published demo password; when false, Secrets Manager holds a random password."
+  description = "When true, jim.admin uses the published demo password; when false, Secrets Manager holds a random password."
   type        = bool
   default     = true
 }

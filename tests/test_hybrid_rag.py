@@ -210,11 +210,11 @@ def test_live_hybrid_temporal_rag_enforces_effective_dates_and_benchmarks_modes(
         with TestClient(app) as client:
             auditor_token = client.post(
                 "/auth/demo/token",
-                json={"username": "david.auditor", "password": "try-clearledger"},
+                json={"username": "sam.auditor", "password": "try-clearledger"},
             ).json()["access_token"]
             ctrl_token = client.post(
                 "/auth/demo/token",
-                json={"username": "priya.controller", "password": "try-clearledger"},
+                json={"username": "alex.controller", "password": "try-clearledger"},
             ).json()["access_token"]
 
             # Auditor can search policies temporally, but cannot trigger re-indexing

@@ -56,7 +56,7 @@ make index-policies
 ```
 
 Then open **`http://localhost:20300`**:
-1. Click **Priya Patel — Controller** to sign in.
+1. Click **Alex Johnson — Controller** to sign in.
 2. Open **Exception Review Queue** and click **Run Reconciliation (All Entities)** — 75 clean invoices reconcile immediately at `$0`, while 29 exceptions queue for review.
 3. Wait ~10 seconds, click **Refresh**, select `INV-2026-OP02` (`$38.00` price variance), inspect the balanced debit/credit preview and policy citations, and click **Approve & Post**.
 4. Explore **Executive Overview**, **Journal Entries**, **Audit & Evidence** (download `.json` bundle), and **Parallel Rollout**.
@@ -94,8 +94,15 @@ Service URLs (default `20xxx` host ports from `.env.example` to avoid conflicts 
 ## Local & Demo Authentication (`AUTH_MODE=demo_idp`)
 
 In non-production environments, `api` exposes an embedded OIDC-compliant Demo Identity Provider (`/.well-known/openid-configuration`, `/.well-known/jwks.json`, `/auth/demo/token`) with 4 pre-seeded personas:
-* `alex.clerk` (`ap_clerk`), `priya.controller` (`controller`), `david.auditor` (`auditor`, read-only), `maya.admin` (`admin`)
-* Default local/demo password: `try-clearledger` (`DEMO_ADMIN_USE_SHARED_PASSWORD=true`). Set `DEMO_ADMIN_USE_SHARED_PASSWORD=false` and `DEMO_ADMIN_PASSWORD=<secret>` to lock `maya.admin` to a separate credential.
+
+| Role | Display Name | Username | Email |
+| :--- | :--- | :--- | :--- |
+| **AP Clerk** (`ap_clerk`) | **Ron Smith** | `ron.clerk` | `ron.clerk@clearledger.demo` |
+| **Controller** (`controller`) | **Alex Johnson** | `alex.controller` | `alex.controller@clearledger.demo` |
+| **Auditor (Read-Only)** (`auditor`) | **Sam Jones** | `sam.auditor` | `sam.auditor@clearledger.demo` |
+| **Administrator** (`admin`) | **Jim Miller** | `jim.admin` | `jim.admin@clearledger.demo` |
+
+* Default local/demo password: `try-clearledger` (`DEMO_ADMIN_USE_SHARED_PASSWORD=true`). Set `DEMO_ADMIN_USE_SHARED_PASSWORD=false` and `DEMO_ADMIN_PASSWORD=<secret>` to lock `jim.admin` to a separate credential.
 * `AUTH_MODE=demo_idp` is hard-blocked from starting when `CLEARLEDGER_ENV=production`.
 
 ## ERP & Bank MCP Server (`services/erp-mcp`)

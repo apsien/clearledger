@@ -353,8 +353,8 @@ cases:
     po_total: "4200.00"
     invoice_total: "4238.00"
     sod_check:
-      created_by: "alex.clerk"
-      approver: "alex.clerk"
+      created_by: "ron.clerk"
+      approver: "ron.clerk"
       approver_roles: ["ap_clerk"]
       variance_amount: "38.00"
       is_aje: false

@@ -207,7 +207,7 @@ def test_live_shadow_mode_fault_isolation_and_promotion_gate() -> None:
             Tier1Matcher().run(
                 session,
                 entity_code="US-HQ",
-                actor_id="alex.clerk",
+                actor_id="ron.clerk",
                 actor_role="ap_clerk",
                 rollout_mode="hitl_copilot",
                 sqs_publisher=SqsPublisher(aws_settings),
@@ -295,15 +295,15 @@ def test_live_shadow_mode_fault_isolation_and_promotion_gate() -> None:
         with TestClient(api_app) as client:
             auditor_tok = client.post(
                 "/auth/demo/token",
-                json={"username": "david.auditor", "password": "try-clearledger"},
+                json={"username": "sam.auditor", "password": "try-clearledger"},
             ).json()["access_token"]
             clerk_tok = client.post(
                 "/auth/demo/token",
-                json={"username": "alex.clerk", "password": "try-clearledger"},
+                json={"username": "ron.clerk", "password": "try-clearledger"},
             ).json()["access_token"]
             ctrl_tok = client.post(
                 "/auth/demo/token",
-                json={"username": "priya.controller", "password": "try-clearledger"},
+                json={"username": "alex.controller", "password": "try-clearledger"},
             ).json()["access_token"]
 
             comps = client.get(

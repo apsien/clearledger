@@ -5,7 +5,6 @@ domain_name = "clearledger.appliedaieng.com"
 web_domain = "app.clearledger.appliedaieng.com"
 api_domain = "api.app.clearledger.appliedaieng.com"
 redirect_domains = [
-  "clearledger.appliedaieng.com",
   "demo.clearledger.appliedaieng.com",
 ]
 

@@ -49,7 +49,7 @@ make seed
 make index-policies
 
 # 3. Open the finance workspace in your browser
-#    http://localhost:20300  (Demo personas: Alex Rivera, Priya Patel, David Kim, Maya Admin)
+#    http://localhost:20300  (Demo personas: Ron Smith, Alex Johnson, Sam Jones, Jim Miller)
 ```
 
 * Optional local observability stack (Grafana at `http://localhost:20301`, Prometheus, Loki, Tempo): `make up-obs` / `make down-obs`

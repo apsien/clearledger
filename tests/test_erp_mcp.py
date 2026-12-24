@@ -39,7 +39,7 @@ def _sample_je_draft(*, period_code: str = "2026-10", gl_debit: str = "5190") ->
         entity_code="US-HQ",
         period_code=period_code,
         description="Price variance adjustment within materiality cap",
-        created_by="alex.clerk",
+        created_by="ron.clerk",
         lines=[
             JournalEntryLineDraft(
                 line_number=1,
@@ -64,12 +64,12 @@ def test_je_approval_token_binds_payload_and_enforces_sod() -> None:
     # Valid Controller token verifies cleanly
     token = mint_je_approval_token(
         draft,
-        approved_by="priya.controller",
+        approved_by="alex.controller",
         approver_role="controller",
         secret=secret,
     )
     verified = verify_je_approval_token(token, draft, secret=secret)
-    assert verified.approved_by == "priya.controller"
+    assert verified.approved_by == "alex.controller"
     assert verified.approver_role == "controller"
 
     # Non-controller cannot mint an approval token
@@ -85,7 +85,7 @@ def test_je_approval_token_binds_payload_and_enforces_sod() -> None:
     with pytest.raises(PermissionDeniedError, match="Segregation of duties"):
         mint_je_approval_token(
             draft,
-            approved_by="alex.clerk",
+            approved_by="ron.clerk",
             approver_role="controller",
             secret=secret,
         )
@@ -355,7 +355,7 @@ def test_live_erp_mcp_client_exercises_all_13_tools() -> None:
                     closed_draft = _sample_je_draft(period_code="2026-09", gl_debit="5190")
                     closed_tok = mint_je_approval_token(
                         closed_draft,
-                        approved_by="priya.controller",
+                        approved_by="alex.controller",
                         approver_role="controller",
                         secret=approval_secret,
                     )
@@ -372,7 +372,7 @@ def test_live_erp_mcp_client_exercises_all_13_tools() -> None:
                     bad_gl_draft = _sample_je_draft(period_code="2026-10", gl_debit="5999-LEGACY")
                     bad_gl_tok = mint_je_approval_token(
                         bad_gl_draft,
-                        approved_by="priya.controller",
+                        approved_by="alex.controller",
                         approver_role="controller",
                         secret=approval_secret,
                     )
@@ -388,7 +388,7 @@ def test_live_erp_mcp_client_exercises_all_13_tools() -> None:
                     # 4d. Accept valid Controller-signed balanced JE in open period
                     good_tok = mint_je_approval_token(
                         valid_draft,
-                        approved_by="priya.controller",
+                        approved_by="alex.controller",
                         approver_role="controller",
                         secret=approval_secret,
                     )
@@ -399,7 +399,7 @@ def test_live_erp_mcp_client_exercises_all_13_tools() -> None:
                     assert posted_res.is_error is False
                     posted = _extract_tool_json(posted_res)
                     assert posted["posted"] is True
-                    assert posted["approved_by"] == "priya.controller"
+                    assert posted["approved_by"] == "alex.controller"
                     assert posted["total_debits"] == "38.0000"
 
     try:

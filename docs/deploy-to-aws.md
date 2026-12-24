@@ -15,7 +15,7 @@ Every environment can be created and destroyed cleanly on demand without touchin
 
 ClearLedger ships with three ready-to-use environment profiles:
 
-* **`demo`** (`https://app.clearledger.appliedaieng.com`, API/Grafana at `https://api.app.clearledger.appliedaieng.com`, with 301 redirects from `clearledger.` and `demo.`) — Lean, low-cost profile running on **Elastic Container Service (ECS) Fargate Spot** for quick testing, live walkthroughs, and demos. Uses the embedded Demo Identity Provider (`demo_idp`) with a shared demo password.
+* **`demo`** (`https://app.clearledger.appliedaieng.com`, API/Grafana at `https://api.app.clearledger.appliedaieng.com`, with 301 redirect from `demo.clearledger.appliedaieng.com`; apex `clearledger.appliedaieng.com` permanently serves the GitHub Pages landing & tour site) — Lean, low-cost profile running on **Elastic Container Service (ECS) Fargate Spot** for quick testing, live walkthroughs, and demos. Uses the embedded Demo Identity Provider (`demo_idp`) with a shared demo password.
 * **`staging`** (`https://staging.clearledger.appliedaieng.com`, API/Grafana at `https://api.staging.clearledger.appliedaieng.com`) — Pre-production verification environment targeted by GitHub Actions deployments (`deploy-staging.yml`) on regular Fargate capacity before promoting to production.
 * **`production`** (`https://production.clearledger.appliedaieng.com`, API/Grafana at `https://api.production.clearledger.appliedaieng.com`) — High-availability **Multi-Availability-Zone (Multi-AZ)** deployment in private subnets with **Network Address Translation (NAT)** Gateways, redundant compute, 7-day database backups, **Amazon Simple Storage Service (S3)** 7-year Governance Object Lock, and enterprise **OIDC** Single Sign-On only (`demo_idp` hard-blocked). Promoted exclusively from verified `staging` image tags.
 
@@ -120,7 +120,7 @@ Each environment auto-generates strong random credentials stored in **AWS Secret
 # Grafana admin login (https://api.<env>.clearledger.appliedaieng.com/grafana/)
 aws secretsmanager get-secret-value --region <aws-region> --secret-id clearledger/demo/grafana --query SecretString --output text
 
-# Demo users secret (contains maya.admin's generated password when demo_admin_uses_shared_password=false)
+# Demo users secret (contains jim.admin's generated password when demo_admin_uses_shared_password=false)
 aws secretsmanager get-secret-value --region <aws-region> --secret-id clearledger/staging/demo-users --query SecretString --output text
 ```
 
