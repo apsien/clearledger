@@ -13,7 +13,7 @@ const NAV_TABS: Array<{ id: WorkspaceTab; label: string }> = [
   { id: "queue", label: "Exception Review Queue" },
   { id: "journals", label: "Journal Entries" },
   { id: "audit", label: "Audit & Evidence" },
-  { id: "rollout", label: "Parallel Rollout" },
+  { id: "rollout", label: "Shadow Mode" },
 ];
 
 interface AppShellProps {
