@@ -19,7 +19,7 @@ const ROLLOUT_OPTIONS: Array<{
 }> = [
   {
     value: "shadow",
-    label: "Parallel Observation",
+    label: "Shadow Mode (Observe Only)",
     description:
       "Process invoices and purchase orders without affecting live outcomes to compare results against your current workflow.",
   },
@@ -112,7 +112,7 @@ export function ParallelRolloutView({ entityCode }: { entityCode: string }) {
   if (loading && !summary) {
     return (
       <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-8 text-xs text-slate-400">
-        Loading parallel rollout evaluation...
+        Loading shadow mode evaluation...
       </div>
     );
   }
@@ -123,7 +123,7 @@ export function ParallelRolloutView({ entityCode }: { entityCode: string }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-white">Parallel Rollout &amp; Readiness</h1>
+          <h1 className="text-lg font-semibold text-white">Shadow Mode &amp; Rollout Readiness</h1>
           <p className="text-xs text-slate-400">
             Evaluate reconciliation accuracy in parallel without affecting live ledgers, requiring
             $0.00 dollar leakage before enabling automated posting.
