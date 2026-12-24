@@ -115,10 +115,9 @@ make up-obs
 ```
 
 Observability UIs (default `20xxx` host ports):
-* **Grafana:** `http://localhost:20301`
-  * **Username:** `admin` (or `GRAFANA_ADMIN_USER` from your `.env`)
-  * **Password:** `clearledger_local_grafana` (or `GRAFANA_ADMIN_PASSWORD` from your `.env`)
-  * If Grafana prompts to change the default password on first login, click **Skip** (or set a new local password).
+* **Grafana:** `http://localhost:20301` (or click **Observability (Grafana) ↗** in the ClearLedger navigation bar)
+  * **1-Click Read-Only Viewer + Explore:** Local Docker Compose enables anonymous read-only Viewer with Explore (`GF_AUTH_ANONYMOUS_ENABLED=true`, `GF_USERS_VIEWERS_CAN_EDIT=true`), so all 3 dashboards, Tempo traces, and Loki logs open immediately with no sign-in required.
+  * **Optional Admin Login:** Click **Sign in** in Grafana with **Username:** `admin` and **Password:** `clearledger_local_grafana` (or `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` from your `.env`; click **Skip** if prompted to change the password).
   * Pre-provisioned dashboards are under **Dashboards → ClearLedger**: *Operations, Queues & SLOs*, *LLM Gateway, Failover & Cost*, and *Parallel Rollout & Dollar Leakage Gate*.
   * To inspect traces in **Explore → Tempo**: set **Query type** to **Search**, set the time range (e.g., **Last 1 hour**), and click **Run query**.
   * To inspect logs in **Explore → Loki**: add a label filter `service_name` `=~` `clearledger-.*` (or paste `{service_name=~"clearledger-.*"}` in **Code** mode), set the time range, and click **Run query**.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   ApiError,
@@ -18,6 +18,24 @@ import {
 import type { ExceptionDetailResponse, ReconciliationExceptionItem } from "@/lib/types";
 import { ExceptionDetail } from "./ExceptionDetail";
 
+type SortKey =
+  | "action_needed"
+  | "amount_desc"
+  | "amount_asc"
+  | "newest"
+  | "oldest"
+  | "type_asc";
+
+const STATUS_PRIORITY: Record<string, number> = {
+  pending_approval: 0,
+  investigating: 1,
+  open: 2,
+  escalated: 3,
+  disputed: 4,
+  rejected: 5,
+  resolved: 6,
+};
+
 interface ExceptionQueueProps {
   entityCode: string;
 }
@@ -26,6 +44,7 @@ export function ExceptionQueue({ entityCode }: ExceptionQueueProps) {
   const { token, user } = useAuth();
   const [items, setItems] = useState<ReconciliationExceptionItem[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>("");
+  const [sortBy, setSortBy] = useState<SortKey>("action_needed");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<ExceptionDetailResponse | null>(null);
   const [loadingList, setLoadingList] = useState(true);
@@ -119,6 +138,40 @@ export function ExceptionQueue({ entityCode }: ExceptionQueueProps) {
     }
   }
 
+  const sortedItems = useMemo(() => {
+    const list = [...items];
+    list.sort((a, b) => {
+      const absA = Math.abs(Number(a.variance_amount) || 0);
+      const absB = Math.abs(Number(b.variance_amount) || 0);
+      const timeA = Date.parse(a.created_at) || 0;
+      const timeB = Date.parse(b.created_at) || 0;
+
+      switch (sortBy) {
+        case "action_needed": {
+          const prioA = STATUS_PRIORITY[a.status] ?? 99;
+          const prioB = STATUS_PRIORITY[b.status] ?? 99;
+          if (prioA !== prioB) return prioA - prioB;
+          if (absB !== absA) return absB - absA;
+          return timeB - timeA;
+        }
+        case "amount_desc":
+          return absB - absA || timeB - timeA;
+        case "amount_asc":
+          return absA - absB || timeB - timeA;
+        case "newest":
+          return timeB - timeA;
+        case "oldest":
+          return timeA - timeB;
+        case "type_asc": {
+          const labelA = formatExceptionType(a.exception_type);
+          const labelB = formatExceptionType(b.exception_type);
+          return labelA.localeCompare(labelB) || absB - absA;
+        }
+      }
+    });
+    return list;
+  }, [items, sortBy]);
+
   const pendingCount = items.filter((i) => i.status === "pending_approval").length;
   const resolvedCount = items.filter((i) => i.status === "resolved").length;
   const escalatedCount = items.filter(
@@ -170,6 +223,21 @@ export function ExceptionQueue({ entityCode }: ExceptionQueueProps) {
               <option value="rejected">Rejected</option>
             </select>
           </label>
+          <label className="flex items-center gap-2 text-xs text-slate-400">
+            <span>Sort by</span>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortKey)}
+              className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
+            >
+              <option value="action_needed">Action Needed First</option>
+              <option value="amount_desc">Amount: High to Low</option>
+              <option value="amount_asc">Amount: Low to High</option>
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="type_asc">Exception Type (A–Z)</option>
+            </select>
+          </label>
           <button
             type="button"
             onClick={triggerRefresh}
@@ -210,12 +278,18 @@ export function ExceptionQueue({ entityCode }: ExceptionQueueProps) {
 
       {/* Split Pane */}
       <div className="grid gap-5 lg:grid-cols-12">
-        <div className="space-y-2 lg:col-span-5">
+        <div className="space-y-2.5 lg:col-span-5">
+          <div className="flex items-center justify-between px-1">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Exceptions Queue ({sortedItems.length})
+            </h3>
+            <span className="text-[11px] text-slate-400">Select an item to inspect</span>
+          </div>
           {loadingList ? (
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 text-xs text-slate-400">
               Loading exception queue...
             </div>
-          ) : items.length === 0 ? (
+          ) : sortedItems.length === 0 ? (
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 text-xs text-slate-400">
               No exceptions match the selected filter.{" "}
               {!user?.is_read_only &&
@@ -223,7 +297,7 @@ export function ExceptionQueue({ entityCode }: ExceptionQueueProps) {
             </div>
           ) : (
             <div className="max-h-[70vh] space-y-2 overflow-y-auto pr-1">
-              {items.map((item) => {
+              {sortedItems.map((item) => {
                 const isSelected = item.exception_id === selectedId;
                 const refLabel =
                   item.resolution_json?.invoice_number ||
@@ -239,27 +313,36 @@ export function ExceptionQueue({ entityCode }: ExceptionQueueProps) {
                     }}
                     className={`w-full rounded-lg border p-3.5 text-left transition ${
                       isSelected
-                        ? "border-emerald-500/60 bg-slate-900"
+                        ? "border-emerald-500/70 bg-slate-900 ring-1 ring-emerald-500/30"
                         : "border-slate-800 bg-slate-900/50 hover:border-slate-700"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-xs font-semibold text-white">{refLabel}</span>
                       <span
-                        className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${statusBadgeClass(
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${statusBadgeClass(
                           item.status,
                         )}`}
                       >
+                        {item.status === "investigating" && (
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400" />
+                        )}
                         {formatStatusLabel(item.status)}
                       </span>
                     </div>
-                    <div className="mt-1 text-xs text-slate-300">
+                    <div className="mt-1.5 text-xs text-slate-200">
+                      <span className="text-[11px] text-slate-400">Type: </span>
                       {formatExceptionType(item.exception_type)}
                     </div>
                     <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
-                      <span>{item.entity_code}</span>
-                      <span className="font-mono font-medium text-slate-200">
-                        {formatMoney(item.variance_amount, item.currency_code)}
+                      <span>
+                        Entity: <span className="font-medium text-slate-300">{item.entity_code}</span>
+                      </span>
+                      <span>
+                        Variance:{" "}
+                        <span className="font-mono font-medium text-slate-100">
+                          {formatMoney(item.variance_amount, item.currency_code)}
+                        </span>
                       </span>
                     </div>
                   </button>
@@ -269,7 +352,15 @@ export function ExceptionQueue({ entityCode }: ExceptionQueueProps) {
           )}
         </div>
 
-        <div className="lg:col-span-7">
+        <div className="space-y-2.5 lg:col-span-7">
+          <div className="flex items-center justify-between px-1">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Exception Details
+            </h3>
+            <span className="text-[11px] text-slate-400">
+              Evidence, policy citations &amp; approval controls
+            </span>
+          </div>
           {loadingDetail ? (
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-8 text-xs text-slate-400">
               Loading exception details...

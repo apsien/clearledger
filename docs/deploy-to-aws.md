@@ -26,6 +26,7 @@ ClearLedger ships with three ready-to-use environment profiles:
 | **ElastiCache Redis 7.1** | `cache.t4g.micro`, 1 node | `cache.t4g.micro`, 1 node | `cache.t4g.small`, 2-node failover |
 | **S3 Artifacts Bucket** | Encrypted, versioned, private | Encrypted, versioned, private | Encrypted, versioned, 7-year Object Lock |
 | **Authentication** | `demo_idp` (shared password) | `demo_idp` (generated admin password) | Enterprise OIDC only (`demo_idp` blocked) |
+| **Grafana Access** | 1-click read-only Viewer + Explore (`admin` in Secrets Manager) | Admin login required (Secrets Manager) | Admin login required (Secrets Manager) |
 | **Est. Cost (running)** | **~$0.13–$0.15 / hr** | **~$0.22–$0.25 / hr** | **~$0.42–$0.46 / hr** |
 | **Est. Cost (destroyed)** | **$0** *(shared ~$1.15/mo total)* | **$0** | **$0** |
 
@@ -113,7 +114,7 @@ make aws-down PROFILE=demo
 
 ## 5. Retrieving Generated Credentials
 
-Each environment auto-generates strong random credentials stored in **AWS Secrets Manager** in your configured `<aws-region>`:
+Each environment auto-generates strong random credentials stored in **AWS Secrets Manager** in your configured `<aws-region>`. In **`demo`**, visitors can click **Observability (Grafana) ↗** in the ClearLedger header for 1-click read-only Viewer + Explore access (`grafana_anonymous_viewer_enabled = true`), while **`staging`** and **`production`** require the Grafana admin login below (`grafana_anonymous_viewer_enabled = false`):
 
 ```bash
 # Grafana admin login (https://api.<env>.clearledger.appliedaieng.com/grafana/)

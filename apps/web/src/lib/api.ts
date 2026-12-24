@@ -18,6 +18,7 @@ declare global {
   interface Window {
     __CLEARLEDGER_CONFIG__?: {
       apiUrl?: string;
+      grafanaUrl?: string;
     };
   }
 }
@@ -34,6 +35,17 @@ export function getApiBaseUrl(): string {
     /\/$/,
     "",
   );
+}
+
+export function getGrafanaUrl(): string {
+  if (typeof window !== "undefined") {
+    const runtimeUrl = window.__CLEARLEDGER_CONFIG__?.grafanaUrl;
+    if (runtimeUrl && runtimeUrl.trim()) {
+      return runtimeUrl;
+    }
+  }
+  const apiUrl = getApiBaseUrl();
+  return apiUrl.startsWith("https://") ? `${apiUrl}/grafana/` : "http://localhost:20301";
 }
 
 export class ApiError extends Error {

@@ -9,6 +9,7 @@ import {
   formatExceptionType,
   formatMoney,
   formatStatusLabel,
+  getStatusBannerMeta,
   statusBadgeClass,
 } from "@/lib/format";
 import type { ExceptionDetailResponse } from "@/lib/types";
@@ -50,6 +51,7 @@ export function ExceptionDetail({ detail, onDecisionCompleted }: ExceptionDetail
   const totalCredits = proposedJe
     ? proposedJe.lines.reduce((acc, ln) => acc + Number(ln.credit || 0), 0)
     : 0;
+  const statusBanner = getStatusBannerMeta(exc.status);
 
   async function handleDecision(decision: "approve" | "reject" | "escalate") {
     if (!token) return;
@@ -103,13 +105,16 @@ export function ExceptionDetail({ detail, onDecisionCompleted }: ExceptionDetail
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-xs font-semibold text-slate-200">
-              {exc.entity_code}
+              Entity: {exc.entity_code}
             </span>
             <span
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusBadgeClass(
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusBadgeClass(
                 exc.status,
               )}`}
             >
+              {exc.status === "investigating" && (
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400" />
+              )}
               {formatStatusLabel(exc.status)}
             </span>
             {verdict?.has_fraud_flag && (
@@ -121,9 +126,12 @@ export function ExceptionDetail({ detail, onDecisionCompleted }: ExceptionDetail
           <h2 className="mt-2 text-lg font-semibold text-white">
             {res.invoice_number || res.bank_ref || exc.exception_id.slice(0, 12)}
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="mt-1 text-xs text-slate-300">
+            <span className="text-slate-400">Exception Type: </span>
             {formatExceptionType(exc.exception_type)}
-            {res.po_number ? ` · PO ${res.po_number}` : " · No Purchase Order"}
+            <span className="text-slate-500"> · </span>
+            <span className="text-slate-400">Purchase Order: </span>
+            {res.po_number ? res.po_number : "None (Non-PO)"}
           </p>
         </div>
 
@@ -134,6 +142,19 @@ export function ExceptionDetail({ detail, onDecisionCompleted }: ExceptionDetail
           </div>
           <div className="text-[11px] text-slate-400">Currency: {exc.currency_code}</div>
         </div>
+      </div>
+
+      {/* Prominent Status Banner */}
+      <div className={`rounded-lg border px-4 py-3 ${statusBanner.containerClass}`}>
+        <div className="flex items-center gap-2 text-xs font-semibold">
+          <span
+            className={`h-2 w-2 rounded-full ${statusBanner.dotClass} ${
+              statusBanner.pulse ? "animate-pulse" : ""
+            }`}
+          />
+          <span>{statusBanner.headline}</span>
+        </div>
+        <p className="mt-1 text-xs opacity-90">{statusBanner.description}</p>
       </div>
 
       {/* Control / Fraud Hold Banners */}
