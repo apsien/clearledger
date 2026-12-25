@@ -156,6 +156,11 @@ resource "aws_ecs_service" "api" {
   service_registries {
     registry_arn = aws_service_discovery_service.internal["api"].arn
   }
+
+  depends_on = [
+    aws_iam_role_policy_attachment.execution_base,
+    aws_iam_role_policy.execution_secrets,
+  ]
 }
 
 # 2. ERP & Bank MCP Server
@@ -225,6 +230,11 @@ resource "aws_ecs_service" "erp_mcp" {
   service_registries {
     registry_arn = aws_service_discovery_service.internal["erp-mcp"].arn
   }
+
+  depends_on = [
+    aws_iam_role_policy_attachment.execution_base,
+    aws_iam_role_policy.execution_secrets,
+  ]
 }
 
 # 3. Dedicated LLM & RAG Gateway
@@ -299,6 +309,11 @@ resource "aws_ecs_service" "gateway" {
   service_registries {
     registry_arn = aws_service_discovery_service.internal["gateway"].arn
   }
+
+  depends_on = [
+    aws_iam_role_policy_attachment.execution_base,
+    aws_iam_role_policy.execution_secrets,
+  ]
 }
 
 # 4. Tier-2 LangGraph & Shadow Worker
@@ -376,6 +391,11 @@ resource "aws_ecs_service" "worker" {
   service_registries {
     registry_arn = aws_service_discovery_service.internal["worker"].arn
   }
+
+  depends_on = [
+    aws_iam_role_policy_attachment.execution_base,
+    aws_iam_role_policy.execution_secrets,
+  ]
 }
 
 # 5. Next.js Web Dashboard
@@ -439,6 +459,11 @@ resource "aws_ecs_service" "web" {
     container_name   = "web"
     container_port   = 3000
   }
+
+  depends_on = [
+    aws_iam_role_policy_attachment.execution_base,
+    aws_iam_role_policy.execution_secrets,
+  ]
 }
 
 # 6. Bundled Observability Task (init-config + OTel Collector, Prometheus, Alertmanager, Loki, Tempo, Grafana)
@@ -615,4 +640,9 @@ resource "aws_ecs_service" "observability" {
   service_registries {
     registry_arn = aws_service_discovery_service.internal["observability"].arn
   }
+
+  depends_on = [
+    aws_iam_role_policy_attachment.execution_base,
+    aws_iam_role_policy.execution_secrets,
+  ]
 }
